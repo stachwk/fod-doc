@@ -403,30 +403,30 @@ docker compose down
 ```
 
 Przy bind mountach `rshared` host może po usunięciu kontenera nadal pokazywać
-propagowany mount FUSE albo bind mount systemu plików bazowego. Sprawdź, czy
-sam punkt montowania nadal jest osobnym celem mounta:
+propagowane warstwy FUSE. Sprawdź punkt montowania:
 
 ```bash
 findmnt -T /srv/fod/mount -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
 ```
 
-Po zatrzymaniu całego Compose odmontuj widoki, dopóki `TARGET` wskazuje dokładnie
-na punkt FOD. Warunek chroni przed odmontowaniem nadrzędnego systemu plików,
-gdy punkt nie ma już osobnego mounta. `FSTYPE` może być `fuse` albo `ext4` dla
-pozostałego bind-underlay:
+Po zatrzymaniu całego Compose odmontuj wyłącznie warstwy FUSE z hosta. Poniższa
+komenda sprawdza typ najwyższej warstwy przed każdym `umount` i zatrzymuje się
+na bazowym bind mouncie ext4:
 
 ```bash
-while [ "$(findmnt -n -o TARGET -T /srv/fod/mount)" = "/srv/fod/mount" ]; do
+while fstype=$(findmnt -rn -T /srv/fod/mount -o FSTYPE 2>/dev/null | tail -n 1) &&
+  [[ "$fstype" == fuse || "$fstype" == fuse3 || "$fstype" == fuse.* ]]; do
   sudo umount /srv/fod/mount
 done
 findmnt -T /srv/fod/mount -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
 ```
 
-Po odmontowaniu powinien pozostać nadrzędny system plików, a `TARGET` powinien
-wskazywać `/` lub inny katalog nadrzędny. W testach Compose wystąpiły zarówno
-dwa propagowane wiersze FUSE o tym samym `MAJ:MIN`, jak i bind mount ext4
-pozostawiony po timeoutowym odłączeniu frontendu; sprawdzenie samego
-`FSTYPE=fuse` nie wykrywa tego drugiego przypadku.
+Bind mount ext4, utworzony wcześniej przez `mount --bind` i
+`mount --make-rshared`, jest wymagany do propagacji przy kolejnym uruchomieniu
+FOD; pozostaw go na hoście. Zarządzana procedura zatrzymania FOD usuwa
+nieaktywne warstwy FUSE i zachowuje ten bind mount. Usuń go osobno tylko wtedy,
+gdy świadomie wycofujesz całą hostową konfigurację propagacji i nie działa
+żaden kontener FOD.
 
 Nie dodawaj `-v`, chyba że świadomie chcesz usunąć wszystkie dane. `docker
 compose down -v` usuwa bazę primary i wszystkie wolumeny replik. Przed
