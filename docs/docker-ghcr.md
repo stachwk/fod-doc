@@ -216,18 +216,22 @@ propagacja w kontenerze ma wartość `shared shared`. W teście na hoście
 rzeczywisty mount po stronie hosta przez `findmnt -T /srv/fod/mount` i
 potwierdź, że wiersz FUSE ma propagację `shared`.
 
-Może też pojawić się komunikat:
+Gdy kontener nie widzi `fusectl`, może pojawić się komunikat:
 
 ```text
 FOD FUSE hang guard cannot resolve fusectl connection for /mnt/fod;
-df/statfs hang protection is unavailable for this mount
+fusectl abort and waiting diagnostics are unavailable; a timed-out statfs probe will terminate the FUSE frontend
 ```
 
-W takim stanie zwykłe operacje plikowe mogą działać, ale kontener nie widzi
-identyfikatora połączenia z hostowego `fusectl`, więc ochrona hang guarda
-przed zawieszeniem `df`/`statfs` nie jest w pełni dostępna. Sam test
-`fod-container-preflight --runtime` nie wykrywa tego ograniczenia. Nie traktuj
-przejścia preflight jako potwierdzenia działania tej ochrony.
+W FOD 3.4.658 i nowszych brak widocznego `fusectl` nie wyłącza sond `statfs`.
+Jeżeli sonda przekroczy skonfigurowany timeout, `fod-bootstrap` zakończy proces
+frontendu i odłączy zawieszony mount. Bez identyfikatora połączenia nie może
+jednak wysłać abortu przez `fusectl` ani podać liczby oczekujących żądań. Przy
+ustawionej polityce restartu Docker może uruchomić kontener ponownie. Nie
+montuj całego hostowego `/sys/fs/fuse/connections` z prawem zapisu, aby
+udostępnić kontenerowi dostęp do `fusectl`; taki dostęp obejmowałby również
+inne połączenia FUSE hosta. Sam test `fod-container-preflight --runtime` nie
+symuluje zawieszonego `statfs` i nie potwierdza działania ścieżki timeoutu.
 
 ## Przykładowe pliki
 
@@ -398,24 +402,31 @@ Zatrzymanie kontenerów zachowuje named volumes PostgreSQL:
 docker compose down
 ```
 
-Przy bind mountach `rshared` host może nadal pokazywać propagowane wiersze
-FUSE po usunięciu kontenera. Sprawdź punkt montowania:
+Przy bind mountach `rshared` host może po usunięciu kontenera nadal pokazywać
+propagowany mount FUSE albo bind mount systemu plików bazowego. Sprawdź, czy
+sam punkt montowania nadal jest osobnym celem mounta:
 
 ```bash
 findmnt -T /srv/fod/mount -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
 ```
 
-Jeśli widzisz `FSTYPE=fuse`, odmontuj FUSE z hosta przed ponownym użyciem
-punktu montowania lub usunięciem katalogu:
+Po zatrzymaniu całego Compose odmontuj widoki, dopóki `TARGET` wskazuje dokładnie
+na punkt FOD. Warunek chroni przed odmontowaniem nadrzędnego systemu plików,
+gdy punkt nie ma już osobnego mounta. `FSTYPE` może być `fuse` albo `ext4` dla
+pozostałego bind-underlay:
 
 ```bash
-sudo umount /srv/fod/mount
-findmnt -T /srv/fod/mount -o FSTYPE,TARGET
+while [ "$(findmnt -n -o TARGET -T /srv/fod/mount)" = "/srv/fod/mount" ]; do
+  sudo umount /srv/fod/mount
+done
+findmnt -T /srv/fod/mount -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
 ```
 
-Po odmontowaniu powinien pozostać bazowy system plików katalogu. W teście
-Compose FUSE był widoczny jako dwa wiersze o tym samym `MAJ:MIN`; pojedyncze
-`umount` usunęło te widoki.
+Po odmontowaniu powinien pozostać nadrzędny system plików, a `TARGET` powinien
+wskazywać `/` lub inny katalog nadrzędny. W testach Compose wystąpiły zarówno
+dwa propagowane wiersze FUSE o tym samym `MAJ:MIN`, jak i bind mount ext4
+pozostawiony po timeoutowym odłączeniu frontendu; sprawdzenie samego
+`FSTYPE=fuse` nie wykrywa tego drugiego przypadku.
 
 Nie dodawaj `-v`, chyba że świadomie chcesz usunąć wszystkie dane. `docker
 compose down -v` usuwa bazę primary i wszystkie wolumeny replik. Przed
