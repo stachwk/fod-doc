@@ -25,9 +25,10 @@ Znajdują się tu opisy architektury, konfiguracji i użycia. Nie publikujemy tu
 źródeł, dzienników testów, nazw prywatnych hostów ani wewnętrznych planów i
 audytów.
 
-FOD jest udostępniany na warunkach opisanych w licencji projektu: BSL 1.1.
-Dokumentacja nie przyznaje dodatkowych praw do kodu ani do komercyjnego użycia
-oprogramowania. Warunki użycia FOD należy sprawdzić przed wdrożeniem.
+FOD jest udostępniany na warunkach BSL 1.1. Użycie niekomercyjne jest
+dozwolone; użycie komercyjne wymaga osobnej pisemnej umowy z posiadaczem praw.
+Ta dokumentacja nie przyznaje dodatkowych praw do kodu. Kod i pełny tekst
+licencji nie znajdują się w tym publicznym repozytorium.
 
 ## Aktualizacja dokumentacji
 
