@@ -9,25 +9,24 @@ oddzielają więc serwer bazy od kontenera FUSE.
 Na dzień 2026-12-06 zweryfikowane publiczne tagi to:
 
 ```text
-ghcr.io/stachwk/fod-client:3.4.610
+ghcr.io/stachwk/fod-client:3.4.659
 ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
-Tag `3.4.610` jest najnowszym opublikowanym wtedy dokładnym wydaniem klienta;
-wersja źródeł FOD może być nowsza niż obraz już opublikowany w GHCR. Do
-powtarzalnych wdrożeń przypnij dokładny tag. Tag `fod-client:3.4` jest
-zmiennym aliasem serii i może wskazywać nowsze wydanie.
+Tag `3.4.659` jest zweryfikowanym dokładnym wydaniem klienta. Zawiera kod FOD
+3.4.659 oraz libfuse 3.18.3. Do powtarzalnych wdrożeń przypnij dokładny tag.
+Tag `fod-client:3.4` jest zmiennym aliasem serii i może wskazywać nowsze
+wydanie.
 
-Obraz `3.4.610` zawiera libfuse 3.18.3, ale nie zawiera zmian w kodzie FOD
-opublikowanych później w źródłach 3.4.611–3.4.657. Nie traktuj tagu `3.4`
-ani wersji źródeł jako dowodu, że uruchomiony kontener zawiera te poprawki;
-przed użyciem późniejszych poprawek sprawdź, czy odpowiadający im obraz jest
-już dostępny w GHCR.
+Obraz `3.4.659` zawiera poprawkę hang guarda: sondy `statfs` działają również,
+gdy kontener nie widzi hostowego `fusectl`. Nie traktuj samego aliasu serii
+ani lokalnej wersji źródeł jako dowodu wersji już uruchomionego kontenera;
+sprawdź wersję procesu FOD po starcie.
 
 Oba pakiety są publiczne, więc zwykłe pobranie nie wymaga `docker login`:
 
 ```bash
-docker pull ghcr.io/stachwk/fod-client:3.4.610
+docker pull ghcr.io/stachwk/fod-client:3.4.659
 docker pull ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
@@ -135,7 +134,8 @@ ustaw unikalne, długie wartości `POSTGRES_PASSWORD` i
 `FOD_SCHEMA_ADMIN_PASSWORD`; można je wygenerować np. przez
 `openssl rand -hex 32`. `fod.ini` powinien wskazywać tę samą bazę i konto co
 `POSTGRES_DB` i `POSTGRES_USER` z `.env`. Dla wariantu z repliką skopiuj pliki
-z `examples/docker-replicated` zamiast `docker-single`.
+z `examples/docker-replicated` zamiast `docker-single` oraz ustaw dodatkowe
+`FOD_REPLICATION_USER` i `FOD_REPLICATION_PASSWORD` z tego `.env.example`.
 
 Aby zachować propagację po restarcie, utwórz
 `/etc/systemd/system/fod-mount-propagation.service`:
@@ -223,7 +223,7 @@ FOD FUSE hang guard cannot resolve fusectl connection for /mnt/fod;
 fusectl abort and waiting diagnostics are unavailable; a timed-out statfs probe will terminate the FUSE frontend
 ```
 
-W FOD 3.4.658 i nowszych brak widocznego `fusectl` nie wyłącza sond `statfs`.
+W FOD 3.4.659 i nowszych brak widocznego `fusectl` nie wyłącza sond `statfs`.
 Jeżeli sonda przekroczy skonfigurowany timeout, `fod-bootstrap` zakończy proces
 frontendu i odłączy zawieszony mount. Bez identyfikatora połączenia nie może
 jednak wysłać abortu przez `fusectl` ani podać liczby oczekujących żądań. Przy
@@ -439,7 +439,7 @@ Sprawdź wersję statycznie dołączoną do binarki FOD oraz helpera dostępnego
 tym samym obrazie:
 
 ```bash
-docker run --rm ghcr.io/stachwk/fod-client:3.4.610 /bin/sh -c \
+docker run --rm ghcr.io/stachwk/fod-client:3.4.659 /bin/sh -c \
   '/usr/bin/fod-rust-fuse --version; fusermount3 --version'
 ```
 
@@ -454,7 +454,7 @@ docker run --rm \
   --device /dev/fuse \
   --cap-add SYS_ADMIN \
   --security-opt apparmor=unconfined \
-  ghcr.io/stachwk/fod-client:3.4.610 \
+  ghcr.io/stachwk/fod-client:3.4.659 \
   fod-container-preflight --runtime
 ```
 

@@ -23,7 +23,7 @@ services:
 
   fod-init:
     profiles: [init]
-    image: ${FOD_CLIENT_IMAGE:-ghcr.io/stachwk/fod-client:3.4.610}
+    image: ${FOD_CLIENT_IMAGE:-ghcr.io/stachwk/fod-client:3.4.659}
     restart: "no"
     env_file: .env
     environment:
@@ -43,7 +43,7 @@ services:
       - "32768"
 
   fod:
-    image: ${FOD_CLIENT_IMAGE:-ghcr.io/stachwk/fod-client:3.4.610}
+    image: ${FOD_CLIENT_IMAGE:-ghcr.io/stachwk/fod-client:3.4.659}
     container_name: fod-client
     restart: unless-stopped
     env_file: .env
