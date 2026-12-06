@@ -1,0 +1,14 @@
+[database]
+host = primary
+port = 5432
+dbname = foddbname
+user = foduser
+# Compose passes FOD_PG_PASSWORD to the FOD container.
+
+[fod]
+env_first_than_ini = true
+role = auto
+pg_endpoint_routing_enabled = false
+pg_runtime_failover_enabled = false
+pg_replica_read_routing_enabled = false
+allow_other = false

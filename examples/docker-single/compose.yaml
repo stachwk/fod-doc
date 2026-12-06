@@ -1,0 +1,83 @@
+services:
+  primary:
+    image: ${POSTGRES_IMAGE:-ghcr.io/stachwk/postgres-18-fod-32k:18.7}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+      POSTGRES_INITDB_ARGS: "--auth-local=trust --auth-host=scram-sha-256"
+    ports:
+      - "127.0.0.1:55441:5432"
+    volumes:
+      - primary_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" &&
+          test "$$(psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Atqc 'SHOW block_size')" = 32768
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  fod-init:
+    profiles: [init]
+    image: ${FOD_CLIENT_IMAGE:-ghcr.io/stachwk/fod-client:3.4.610}
+    restart: "no"
+    env_file: .env
+    environment:
+      FOD_CONFIG: /etc/fod/fod.ini
+      FOD_PG_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    depends_on:
+      primary:
+        condition: service_healthy
+    volumes:
+      - ./fod.ini:/etc/fod/fod.ini:ro
+    entrypoint: [mkfs.fod]
+    command:
+      - init
+      - --schema-admin-password
+      - ${FOD_SCHEMA_ADMIN_PASSWORD:?set FOD_SCHEMA_ADMIN_PASSWORD in .env}
+      - --block-size
+      - "32768"
+
+  fod:
+    image: ${FOD_CLIENT_IMAGE:-ghcr.io/stachwk/fod-client:3.4.610}
+    container_name: fod-client
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      FOD_CONFIG: /etc/fod/fod.ini
+      FOD_PG_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    depends_on:
+      primary:
+        condition: service_healthy
+    devices:
+      - /dev/fuse:/dev/fuse
+    cap_add:
+      - SYS_ADMIN
+    security_opt:
+      - apparmor=unconfined
+    volumes:
+      - ./fod.ini:/etc/fod/fod.ini:ro
+      - type: bind
+        source: ${FOD_MOUNT_DIR:-/srv/fod/mount}
+        target: /mnt/fod
+        bind:
+          propagation: rshared
+    command:
+      - mount.fod
+      - none
+      - /mnt/fod
+      - -o
+      - ini=/etc/fod/fod.ini,role=auto,selinux=off,acl=off
+    healthcheck:
+      test: [CMD-SHELL, "grep -Fq ' /mnt/fod ' /proc/mounts"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  primary_data:

@@ -1,0 +1,144 @@
+services:
+  primary:
+    image: ${POSTGRES_IMAGE:-ghcr.io/stachwk/postgres-18-fod-32k:18.7}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+      POSTGRES_INITDB_ARGS: "--auth-local=trust --auth-host=scram-sha-256"
+    command:
+      - postgres
+      - -c
+      - listen_addresses=*
+      - -c
+      - wal_level=replica
+      - -c
+      - max_wal_senders=4
+      - -c
+      - max_replication_slots=4
+      - -c
+      - max_slot_wal_keep_size=4GB
+      - -c
+      - hot_standby=on
+      - -c
+      - synchronous_commit=on
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+    ports:
+      - "127.0.0.1:55441:5432"
+    volumes:
+      - primary_data:/var/lib/postgresql/data
+      - ./postgres-init/primary-init.sh:/docker-entrypoint-initdb.d/20-replication.sh:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" &&
+          test "$$(psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Atqc 'SHOW block_size')" = 32768 &&
+          test "$$(psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Atqc 'SELECT pg_is_in_recovery()')" = f
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  replica1:
+    image: ${POSTGRES_IMAGE:-ghcr.io/stachwk/postgres-18-fod-32k:18.7}
+    restart: unless-stopped
+    depends_on:
+      primary:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+      PRIMARY_HOST: primary
+      PRIMARY_PORT: "5432"
+      FOD_REPLICATION_SLOT: fod_replica_1
+    entrypoint: ["/bin/sh", "/usr/local/bin/fod-replica-entrypoint.sh"]
+    ports:
+      - "127.0.0.1:55442:5432"
+    volumes:
+      - replica1_data:/var/lib/postgresql/data
+      - ./replica-entrypoint.sh:/usr/local/bin/fod-replica-entrypoint.sh:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" &&
+          test "$$(psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Atqc 'SELECT pg_is_in_recovery()')" = t &&
+          test "$$(psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Atqc 'SHOW block_size')" = 32768
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+
+  fod-init:
+    profiles: [init]
+    image: ${FOD_CLIENT_IMAGE:-ghcr.io/stachwk/fod-client:3.4.610}
+    restart: "no"
+    env_file: .env
+    environment:
+      FOD_CONFIG: /etc/fod/fod.ini
+      FOD_PG_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    depends_on:
+      primary:
+        condition: service_healthy
+      replica1:
+        condition: service_healthy
+    volumes:
+      - ./fod.ini:/etc/fod/fod.ini:ro
+    entrypoint: [mkfs.fod]
+    command:
+      - init
+      - --schema-admin-password
+      - ${FOD_SCHEMA_ADMIN_PASSWORD:?set FOD_SCHEMA_ADMIN_PASSWORD in .env}
+      - --block-size
+      - "32768"
+
+  fod:
+    image: ${FOD_CLIENT_IMAGE:-ghcr.io/stachwk/fod-client:3.4.610}
+    container_name: fod-client
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      FOD_CONFIG: /etc/fod/fod.ini
+      FOD_PG_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    depends_on:
+      primary:
+        condition: service_healthy
+      replica1:
+        condition: service_healthy
+    devices:
+      - /dev/fuse:/dev/fuse
+    cap_add:
+      - SYS_ADMIN
+    security_opt:
+      - apparmor=unconfined
+    volumes:
+      - ./fod.ini:/etc/fod/fod.ini:ro
+      - type: bind
+        source: ${FOD_MOUNT_DIR:-/srv/fod/mount}
+        target: /mnt/fod
+        bind:
+          propagation: rshared
+    command:
+      - mount.fod
+      - none
+      - /mnt/fod
+      - -o
+      - ini=/etc/fod/fod.ini,role=auto,selinux=off,acl=off
+    healthcheck:
+      test: [CMD-SHELL, "grep -Fq ' /mnt/fod ' /proc/mounts"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  primary_data:
+  replica1_data:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/16

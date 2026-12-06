@@ -9,6 +9,8 @@ inżynierska pozostają w oddzielnym, prywatnym repozytorium.
 
 - [Jak działa FOD](docs/architecture.md) — architektura, przepływ danych i
   granice działania systemu.
+- [Docker i obrazy GHCR](docs/docker-ghcr.md) — pełna konfiguracja hosta,
+  uruchomienie PostgreSQL i klienta FOD, sam primary albo primary ze standby.
 - [Konfiguracja](docs/configuration.md) — sekcje INI, priorytet źródeł i opis
   parametrów.
 - [Przykładowy plik INI](examples/fod_config.example.ini) — szablon bez
@@ -16,8 +18,9 @@ inżynierska pozostają w oddzielnym, prywatnym repozytorium.
 
 Dokumentacja opisuje bieżący kontrakt użytkowy. Wartości domyślne mogą się
 zmienić między wydaniami; po aktualizacji sprawdź wersję i przykład INI
-dołączone do danego wydania. Ten zestaw jest sprawdzony z FOD 3.4.655
-(2026-12-06).
+dołączone do danego wydania. Ten zestaw jest sprawdzony z konfiguracją źródeł
+FOD 3.4.656 (2026-12-06). Instrukcja GHCR wskazuje osobno najnowszy wtedy
+opublikowany tag obrazu klienta, który może być starszy od źródeł.
 
 ## Zakres repozytorium
 
