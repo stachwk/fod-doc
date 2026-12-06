@@ -19,7 +19,7 @@ powtarzalnych wdrożeń przypnij dokładny tag. Tag `fod-client:3.4` jest
 zmiennym aliasem serii i może wskazywać nowsze wydanie.
 
 Obraz `3.4.610` zawiera libfuse 3.18.3, ale nie zawiera zmian w kodzie FOD
-opublikowanych później w źródłach 3.4.611–3.4.656. Nie traktuj tagu `3.4`
+opublikowanych później w źródłach 3.4.611–3.4.657. Nie traktuj tagu `3.4`
 ani wersji źródeł jako dowodu, że uruchomiony kontener zawiera te poprawki;
 przed użyciem późniejszych poprawek sprawdź, czy odpowiadający im obraz jest
 już dostępny w GHCR.
@@ -207,6 +207,28 @@ Hostowe jądro, `/dev/fuse`, `SYS_ADMIN`, propagacja mounta i polityka
 AppArmor muszą być poprawnie skonfigurowane; biblioteka libfuse3 i
 `fusermount3` używane przez FOD znajdują się w obrazie klienta.
 
+## Diagnostyka FUSE w Dockerze
+
+Weryfikacja `fod-container-preflight --runtime` może wypisać ostrzeżenie, że
+propagacja w kontenerze ma wartość `shared shared`. W teście na hoście
+`lt7300` ten komunikat wystąpił mimo bind mounta Compose ustawionego jako
+`rshared`; FUSE był widoczny na hoście i operacje plikowe działały. Sprawdź
+rzeczywisty mount po stronie hosta przez `findmnt -T /srv/fod/mount` i
+potwierdź, że wiersz FUSE ma propagację `shared`.
+
+Może też pojawić się komunikat:
+
+```text
+FOD FUSE hang guard cannot resolve fusectl connection for /mnt/fod;
+df/statfs hang protection is unavailable for this mount
+```
+
+W takim stanie zwykłe operacje plikowe mogą działać, ale kontener nie widzi
+identyfikatora połączenia z hostowego `fusectl`, więc ochrona hang guarda
+przed zawieszeniem `df`/`statfs` nie jest w pełni dostępna. Sam test
+`fod-container-preflight --runtime` nie wykrywa tego ograniczenia. Nie traktuj
+przejścia preflight jako potwierdzenia działania tej ochrony.
+
 ## Przykładowe pliki
 
 Repozytorium zawiera gotowe przykłady:
@@ -376,12 +398,43 @@ Zatrzymanie kontenerów zachowuje named volumes PostgreSQL:
 docker compose down
 ```
 
+Przy bind mountach `rshared` host może nadal pokazywać propagowane wiersze
+FUSE po usunięciu kontenera. Sprawdź punkt montowania:
+
+```bash
+findmnt -T /srv/fod/mount -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
+```
+
+Jeśli widzisz `FSTYPE=fuse`, odmontuj FUSE z hosta przed ponownym użyciem
+punktu montowania lub usunięciem katalogu:
+
+```bash
+sudo umount /srv/fod/mount
+findmnt -T /srv/fod/mount -o FSTYPE,TARGET
+```
+
+Po odmontowaniu powinien pozostać bazowy system plików katalogu. W teście
+Compose FUSE był widoczny jako dwa wiersze o tym samym `MAJ:MIN`; pojedyncze
+`umount` usunęło te widoki.
+
 Nie dodawaj `-v`, chyba że świadomie chcesz usunąć wszystkie dane. `docker
 compose down -v` usuwa bazę primary i wszystkie wolumeny replik. Przed
 aktualizacją obrazu PostgreSQL lub FOD wykonaj i zweryfikuj kopię zapasową;
 aktualizacja schematu FOD jest oddzielną operacją od pobrania obrazu.
 
 ## Weryfikacja libfuse w obrazie
+
+Sprawdź wersję statycznie dołączoną do binarki FOD oraz helpera dostępnego w
+tym samym obrazie:
+
+```bash
+docker run --rm ghcr.io/stachwk/fod-client:3.4.610 /bin/sh -c \
+  '/usr/bin/fod-rust-fuse --version; fusermount3 --version'
+```
+
+Wynik powinien pokazać `libfuse3: 3.18.3 (static)` i
+`fusermount3 version: 3.18.3`. Te polecenia uruchamiają się w kontenerze i nie
+odczytują ani nie zmieniają systemowej biblioteki hosta.
 
 Możesz sprawdzić wymagania kontenera przed montowaniem:
 

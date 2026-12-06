@@ -19,7 +19,7 @@ inżynierska pozostają w oddzielnym, prywatnym repozytorium.
 Dokumentacja opisuje bieżący kontrakt użytkowy. Wartości domyślne mogą się
 zmienić między wydaniami; po aktualizacji sprawdź wersję i przykład INI
 dołączone do danego wydania. Ten zestaw jest sprawdzony z konfiguracją źródeł
-FOD 3.4.656 (2026-12-06). Instrukcja GHCR wskazuje osobno najnowszy wtedy
+FOD 3.4.657 (2026-12-06). Instrukcja GHCR wskazuje osobno najnowszy wtedy
 opublikowany tag obrazu klienta, który może być starszy od źródeł.
 
 ## Zakres repozytorium
