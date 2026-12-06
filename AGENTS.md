@@ -16,7 +16,8 @@ repository is private; this repository must not become a source-code mirror.
   limits against the current implementation.
 - Keep internal design proposals, test output, host-specific details, private
   identifiers, credentials, raw benchmarks and source material in the private
-  FOD repository.
+  FOD repository. Generic example paths such as `/etc/fod` are allowed when
+  needed to explain installation or configuration.
 - Use placeholder credentials and endpoints in examples. Review the complete
   staged diff for private information before pushing.
 - Verify relative Markdown links and consistency across the architecture,
