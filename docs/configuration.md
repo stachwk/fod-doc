@@ -255,12 +255,13 @@ set it to zero.
 Environment override: `FOD_ATTR_TIMEOUT_SECONDS`. Optional non-negative FUSE
 attribute-cache timeout, sent separately from entry TTLs in entry, create and
 getattr replies. If unset, the runtime metadata-cache timeout is used. Kept
-commented by default. Writable mounts and strict direct-I/O mounts always send
-an effective attribute TTL of zero, regardless of this setting. On writable
-mounts, Linux can otherwise select an `O_APPEND` offset from a stale inode size.
-Strict direct-I/O also requires fresh attributes. Non-strict read-only mounts
-retain the configured attribute TTL. The effective value appears in the startup
-log.
+commented by default. The effective attribute TTL is forced to zero if any
+of the following conditions holds: the mount is writable, degraded read-only,
+uses `default_permissions=true`, uses `fopen_direct_io=true`, or enables
+`cross_mount_strict_reads`. On writable mounts, Linux can otherwise select an
+`O_APPEND` offset from a stale inode size. The configured attribute TTL is
+used only on non-degraded read-only mounts with all three of those flags
+disabled. The effective value appears in the startup log.
 
 ### `negative_timeout_seconds`
 
