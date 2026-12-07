@@ -2,7 +2,7 @@
 
 [Strona główna](../README.pl.md) · [English](parameters.md) · [Przewodnik konfiguracji (EN)](configuration.md)
 
-Wersja źródeł **3.4.676**, schemat **44**, stan 2026-12-07. Katalog obejmuje wszystkie klucze aktywne i opcjonalne z [przykładowego INI](../examples/fod_config.example.ini), nie wewnętrzne przełączniki testowe. Wartość domyślna oznacza fallback bez nadpisania; wartość przykładowa nie jest gwarancją optymalności. Znak — oznacza brak jawnej wartości, a nawias przy — oznacza zakomentowany przykład. Zmieniaj jeden parametr naraz i mierz opóźnienia, przepustowość, RAM, połączenia i trwałość. Zmiany konfiguracji planuj z kontrolowanym przemontowaniem; nie zakładaj obsługi przeładowania na żywo.
+Wersja źródeł **3.4.676**, schemat **44**, stan 2026-12-07. Katalog obejmuje wszystkie klucze aktywne i opcjonalne z [przykładowego INI](../examples/fod_config.example.ini), nie wewnętrzne przełączniki testowe. Wartość domyślna oznacza fallback bez nadpisania; wartość przykładowa nie jest gwarancją optymalności. Znak — oznacza brak jawnej wartości, a nawias przy — oznacza zakomentowany przykład. Zmieniaj jeden parametr naraz i mierz opóźnienia, przepustowość, RAM, połączenia i trwałość. Dla ustawień startowych planuj kontrolowane przemontowanie. Wybrane parametry runtime mają też mechanizm zmian na żywo przez PostgreSQL; zobacz przewodnik konfiguracji.
 
 ## Format wartości i priorytety
 
@@ -62,9 +62,9 @@ Hasło bazy; zastąp symbol zastępczy, chroń INI i nie wypisuj sekretu.
 
 ### `sslmode`
 
-**Fallback:** `omit / pomijany` · **Przykład:** `— (require)` · **Zakres / typ:** disable, allow, prefer, require, verify-ca, verify-full (libpq) · **ENV:** `FOD_PG_SSLMODE`
+**Fallback:** `omit / pomijany` · **Przykład:** `— (verify-full)` · **Zakres / typ:** disable, allow, prefer, require, verify-ca, verify-full (libpq) · **ENV:** `FOD_PG_SSLMODE`
 
-Polityka TLS przekazywana do libpq, gdy niepusta i różna od disable. Pominięcie nie gwarantuje braku TLS; obowiązują domyślne ustawienia libpq. Dla zdalnych połączeń preferuj verify-full z zaufanym CA i zgodną nazwą hosta.
+Polityka TLS przekazywana do libpq, gdy niepusta i różna od disable. Brak wartości i jawne `disable` powodują pominięcie parametru połączenia w tej wersji; żadne nie wymusza połączenia nieszyfrowanego. Mogą obowiązywać zmienne środowiskowe i ustawienia domyślne libpq. Dla zdalnych połączeń preferuj verify-full z zaufanym CA i zgodną nazwą hosta.
 
 ### `sslrootcert`
 

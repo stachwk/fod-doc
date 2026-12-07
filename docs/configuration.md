@@ -32,6 +32,48 @@ An explicit command-line option has the highest priority. PostgreSQL connection
 values, endpoint lists, startup FUSE settings, profile selection, logging paths,
 and runtime settings follow the same rule.
 
+## Configuration file selection
+
+The shared configuration resolver checks `FOD_CONFIG` first; an explicitly
+set but missing or unreadable file is an error. Without this variable, an
+existing explicit file is preferred, followed by `/etc/fod/fod_config.ini`,
+`$HOME/.config/fod/fod_config.ini` and the local search directory's
+`fod_config.ini`. Individual startup wrappers may supply additional options;
+verify the selected file. Editing a different INI does not change the mount.
+
+## Selected live runtime changes
+
+Source 3.4.676 includes the administrative `fod.change` utility and a
+running FUSE reload consumer. The PostgreSQL-backed snapshot is distinct
+from startup INI/environment precedence. Use the installed utility's
+`--help` and confirm the intended database before making changes.
+Read-only inspection, if the utility is installed:
+
+```bash
+FOD_CONFIG=/etc/fod/fod_config.ini fod.change --list
+FOD_CONFIG=/etc/fod/fod_config.ini fod.change --get read_cache_blocks
+```
+
+The supported snapshot keys are: `profile`, `log_level`,
+`metadata_cache_ttl_seconds`, `statfs_cache_ttl_seconds`, `read_cache_blocks`,
+`read_ahead_blocks`, `sequential_read_ahead_blocks`,
+`direct_io_read_prefetch_blocks`, `small_file_read_threshold_blocks`,
+`workers_read`, `workers_read_min_blocks`, `workers_write`,
+`workers_write_min_blocks`, `persist_buffer_chunk_blocks`,
+`copy_dedupe_enabled`, `copy_dedupe_min_blocks`, `copy_dedupe_max_blocks`
+and `copy_dedupe_crc_table`.
+
+The utility accepts `--set KEY=VALUE` with `--password` (schema-admin
+secret); `--sync-config` writes the reloadable snapshot derived from
+configuration. Both are database mutations, not local-only edits. Restrict
+database write access and coordinate changes across hosts; the sync action
+does not itself require the CLI schema-admin password in this baseline.
+Do not place actual secrets in shell history or diagnostic output.
+A stored snapshot is not proof every mount has applied it. Verify the
+effective behavior and logs on each participating host; no simultaneous
+application or live reload of arbitrary INI settings is promised.
+Use a controlled remount for settings outside the supported list.
+
 The example configuration is maintained at [`examples/fod_config.example.ini`](../examples/fod_config.example.ini).
 
 ## Schema and compatibility
@@ -404,7 +446,7 @@ it.
 
 ## PostgreSQL connection settings
 
-The `[database]` section accepts `host`, `port`, `dbname`, `user`, and `password`. Optional TLS keys are `sslmode`, `sslrootcert`, `sslcert`, and `sslkey`. Certificate paths are resolved relative to the INI file when they are not absolute. Matching `FOD_PG_*` variables use the same `env_first_than_ini` policy. Do not store a production password in a publicly shared example file.
+The `[database]` section accepts `host`, `port`, `dbname`, `user`, and `password`. Optional TLS keys are `sslmode`, `sslrootcert`, `sslcert`, and `sslkey`. Certificate paths are resolved relative to the INI file when they are not absolute. Matching `FOD_PG_*` variables use the same `env_first_than_ini` policy. Do not store a production password in a publicly shared example file. An omitted or explicit `sslmode=disable` is not passed to libpq by FOD in this baseline; use `verify-full` explicitly for remote TLS identity verification.
 
 Endpoint lists use `primary_hosts`, `replica_hosts`, or the transitional `hosts` key. Values are comma-separated `host:port` endpoints. Do not combine `hosts` with role-aware lists. Runtime routing must be enabled with `pg_endpoint_routing_enabled`; each endpoint is checked for its live PostgreSQL role. Runtime failover is only suitable for endpoints belonging to the same authoritative PostgreSQL cluster.
 

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Polski](parameters.pl.md) · [Configuration guide](configuration.md)
 
-Source **3.4.676**, schema **44**, checked 2026-12-07. Covers every active and optional key in the [example INI](../examples/fod_config.example.ini), not internal test controls. Fallback means no overriding value; example values are not universal optima. — means no explicit value; a parenthesized value after — is a commented example. Change one setting at a time and measure latency, throughput, memory, connections and durability. Plan a controlled remount for changes; do not assume live reload support.
+Source **3.4.676**, schema **44**, checked 2026-12-07. Covers every active and optional key in the [example INI](../examples/fod_config.example.ini), not internal test controls. Fallback means no overriding value; example values are not universal optima. — means no explicit value; a parenthesized value after — is a commented example. Change one setting at a time and measure latency, throughput, memory, connections and durability. Plan a controlled remount for startup-only changes. Selected runtime settings also have a PostgreSQL-backed live-change mechanism; see the configuration guide.
 
 ## Value syntax and precedence
 
@@ -62,9 +62,9 @@ Database password; change the placeholder, protect the INI and avoid printing th
 
 ### `sslmode`
 
-**Fallback:** `omit / pomijany` · **Example:** `— (require)` · **Range / type:** disable, allow, prefer, require, verify-ca, verify-full (libpq) · **ENV:** `FOD_PG_SSLMODE`
+**Fallback:** `omit / pomijany` · **Example:** `— (verify-full)` · **Range / type:** disable, allow, prefer, require, verify-ca, verify-full (libpq) · **ENV:** `FOD_PG_SSLMODE`
 
-TLS policy passed to libpq when nonempty and not disable. Omission does not guarantee no TLS; libpq defaults apply. Prefer verify-full with trusted CA and matching hostname for remote connections.
+TLS policy passed to libpq when nonempty and not disable. Both omission and the explicit value `disable` omit the connection parameter in this release; neither forces plaintext. libpq environment/default settings may apply. Prefer verify-full with trusted CA and matching hostname for remote connections.
 
 ### `sslrootcert`
 
