@@ -41,7 +41,7 @@ a deployment model.
 | 4. Prepare your INI | [Example configuration](examples/fod_config.example.ini) · [Configuration profiles](docs/profiles.md) |
 
 For operational guidance, see [Troubleshooting](docs/troubleshooting.md) and
-[Backup and recovery](docs/backup-recovery.md) · [Monitoring](docs/monitoring.md).
+[Backup and recovery](docs/backup-recovery.md) · [Monitoring](docs/monitoring.md) · [Security](docs/security.md).
 
 Start with an isolated single-primary deployment and non-critical files.
 Validate application compatibility, permissions, backup/restore and recovery
