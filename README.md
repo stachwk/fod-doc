@@ -38,7 +38,7 @@ a deployment model.
 | 1. Understand the system | [Architecture](docs/architecture.md) |
 | 2. Install a first instance | [Docker and GHCR](docs/docker-ghcr.md) |
 | 3. Understand settings | [Runtime configuration](docs/configuration.md) · [Parameter reference](docs/parameters.md) |
-| 4. Prepare your INI | [Example configuration](examples/fod_config.example.ini) |
+| 4. Prepare your INI | [Example configuration](examples/fod_config.example.ini) · [Configuration profiles](docs/profiles.md) |
 
 Start with an isolated single-primary deployment and non-critical files.
 Validate application compatibility, permissions, backup/restore and recovery

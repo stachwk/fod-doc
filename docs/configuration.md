@@ -10,6 +10,9 @@ For a per-key reference including fallback, example value, accepted range,
 environment override and operational trade-offs, see [parameter reference](parameters.md)
 ([Polski](parameters.pl.md)).
 
+For workload-specific starting points, see [configuration profiles](profiles.md)
+([Polski](profiles.pl.md)). These are illustrative, not benchmark-qualified.
+
 ## Precedence
 
 For mounts through `fod-bootstrap`:
