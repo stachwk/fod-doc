@@ -1,20 +1,49 @@
-# FOD — dokumentacja użytkownika
+# FOD — Filesystem On DataBaseEngine
 
-FOD (Filesystem On DataBaseEngine) udostępnia system plików przez Linux FUSE,
-a jego trwałe metadane i zawartość przechowuje w PostgreSQL. To repozytorium
-zawiera publiczną dokumentację użytkową; kod projektu i dokumentacja
-inżynierska pozostają w oddzielnym, prywatnym repozytorium.
+<p align="center">
+  <img src="assets/logo.png" alt="FOD — Filesystem On DataBaseEngine" width="420">
+</p>
+
+**System plików dla Linuksa, przechowujący dane w PostgreSQL i dostępny przez zwykłe operacje na plikach i katalogach.**
+
+[English](README.md) · [Zastosowania](docs/use-cases.pl.md) · [Instalacja](docs/docker-ghcr.pl.md) · [Konfiguracja](docs/configuration.md)
+
+FOD łączy aplikacje linuksowe z trwałymi danymi i metadanymi plików w
+PostgreSQL za pośrednictwem FUSE. Aplikacja korzysta z zamontowanego
+katalogu, bez konieczności samodzielnej implementacji zapisu plików w SQL.
+PostgreSQL koordynuje wspólne operacje klientów FOD.
+
+## Do czego może przydać się FOD?
+
+| Potrzeba użytkownika | Co zapewnia FOD |
+| --- | --- |
+| Wspólny dostęp do plików z kilku komputerów | Montowanie tego samego systemu plików na wielu hostach i koordynacja konfliktów przez PostgreSQL. |
+| Centralne przechowywanie dokumentów i plików aplikacji | Trwałe dane i metadane w zarządzanej bazie, dostępne przez zwykłe ścieżki. |
+| Zarządzanie kopiami zapasowymi i replikacją | Możliwość wykorzystania infrastruktury PostgreSQL, po sprawdzeniu procedury odtwarzania całego wymaganego stanu bazy. |
+| Porządkowanie rozproszonych zbiorów | Opcjonalny indekser kataloguje źródła plikowe, wykrywa identyczną zawartość i przygotowuje niedestrukcyjny import. |
+| Odzyskiwanie przerwanego kopiowania dużych plików | Dedykowane kopiowanie z trwałym postępem, wznowieniem lub porzuceniem po spełnieniu wymagań strict I/O i własności. |
+
+FOD jest przydatny, gdy centralne zarządzanie i koordynacja przez bazę danych
+są ważniejsze od prostoty i małych opóźnień lokalnego dysku. Nie jest
+uniwersalnym zamiennikiem lokalnego systemu plików, usługą synchronizacji
+offline ani rozwiązaniem zapewniającym automatyczne HA typu multi-primary.
+
+Przed wyborem wdrożenia przeczytaj [praktyczne zastosowania i ograniczenia](docs/use-cases.pl.md).
 
 ## Zacznij tutaj
 
-- [Jak działa FOD](docs/architecture.pl.md) — architektura, przepływ danych i
-  granice działania systemu.
-- [Docker i obrazy GHCR](docs/docker-ghcr.pl.md) — pełna konfiguracja hosta,
-  uruchomienie PostgreSQL i klienta FOD, sam primary albo primary ze standby.
-- [Konfiguracja](docs/configuration.md) — sekcje INI, priorytet źródeł i opis
-  parametrów.
-- [Przykładowy plik INI](examples/fod_config.example.ini) — szablon bez
-  rzeczywistych haseł.
+| Krok | Przewodnik |
+| --- | --- |
+| 1. Poznaj działanie | [Architektura](docs/architecture.pl.md) |
+| 2. Uruchom pierwszą instancję | [Docker i GHCR](docs/docker-ghcr.pl.md) |
+| 3. Zrozum ustawienia | [Konfiguracja (EN)](docs/configuration.md) |
+| 4. Przygotuj INI | [Przykładowy plik INI](examples/fod_config.example.ini) |
+
+Zacznij od izolowanego wdrożenia z jednym primary i niekrytycznych plików.
+Przed użyciem ważnych danych sprawdź zgodność aplikacji, uprawnienia, kopie
+zapasowe i odtwarzanie. Standby nie zastępuje kopii zapasowej.
+
+## Wersja i zgodność
 
 Dokumentacja opisuje bieżący kontrakt użytkowy. Wartości domyślne mogą się
 zmienić między wydaniami; po aktualizacji sprawdź wersję i przykład INI

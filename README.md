@@ -1,20 +1,48 @@
-# FOD — user documentation
+# FOD — Filesystem On DataBaseEngine
 
-FOD (Filesystem On DataBaseEngine) exposes a filesystem through Linux FUSE and
-stores persistent metadata and file contents in PostgreSQL. This repository is
-the public user-documentation project. The FOD source and internal engineering
-material remain in a separate private repository.
+<p align="center">
+  <img src="assets/logo.png" alt="FOD — Filesystem On DataBaseEngine" width="420">
+</p>
+
+**A Linux filesystem backed by PostgreSQL, accessible through ordinary file and directory operations.**
+
+[Polski](README.pl.md) · [Use cases](docs/use-cases.md) · [Installation](docs/docker-ghcr.md) · [Configuration](docs/configuration.md)
+
+FOD connects Linux applications to persistent file data and metadata in
+PostgreSQL through FUSE. Applications use a mounted directory instead of
+implementing SQL-based file storage themselves. PostgreSQL coordinates
+shared filesystem operations across FOD clients.
+
+## What can FOD help you do?
+
+| Your need | How FOD helps |
+| --- | --- |
+| Share files across Linux computers | Mount the same database-backed filesystem on multiple hosts, with PostgreSQL coordinating conflicting operations. |
+| Centralize documents and application files | Keep persistent contents and metadata in a managed database while applications use familiar paths. |
+| Integrate file storage with database operations | Use PostgreSQL backup, monitoring and replication infrastructure, with a tested recovery procedure for the complete required database state. |
+| Organize scattered collections | Use the optional indexer to catalogue filesystem-backed sources, identify identical content and prepare non-destructive imports. |
+| Recover interrupted large file copies | Use the dedicated whole-file copy workflow with durable progress and explicit resume or abandon, subject to strict I/O and ownership requirements. |
+
+FOD is useful when database-centered storage and coordination matter more
+than the simplicity and latency of a conventional local disk. It is not a
+universal local filesystem replacement, an offline synchronization service
+or an automatic multi-primary HA solution.
+
+Read [practical use cases and limitations](docs/use-cases.md) before choosing
+a deployment model.
 
 ## Start here
 
-- [Architecture](docs/architecture.md) — components, data flow and operating
-  boundaries.
-- [Docker and GHCR](docs/docker-ghcr.md) — host setup, FOD and PostgreSQL
-  containers, and single-primary or primary/standby examples.
-- [Runtime configuration](docs/configuration.md) — INI sections, precedence,
-  defaults and setting descriptions.
-- [Example configuration](examples/fod_config.example.ini) — a shareable INI
-  template with placeholder credentials.
+| Step | Guide |
+| --- | --- |
+| 1. Understand the system | [Architecture](docs/architecture.md) |
+| 2. Install a first instance | [Docker and GHCR](docs/docker-ghcr.md) |
+| 3. Understand settings | [Runtime configuration](docs/configuration.md) |
+| 4. Prepare your INI | [Example configuration](examples/fod_config.example.ini) |
+
+Start with an isolated single-primary deployment and non-critical files.
+Validate application compatibility, permissions, backup/restore and recovery
+before using important data. A standby does not replace a backup.
 
 ## Documentation applicability
 
