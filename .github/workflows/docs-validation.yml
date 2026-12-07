@@ -1,0 +1,19 @@
+name: Documentation validation
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/validate_docs.py --verbose 1
+      - run: python3 -m unittest discover -s tests
+      - run: find examples -name '*.sh' -exec sh -n {} \;
+      - name: Compose configuration
+        run: |
+          for dir in examples/docker-single examples/docker-replicated; do
+            (cd "$dir" && docker compose --env-file .env.example --profile init config --quiet) || exit 1
+          done
