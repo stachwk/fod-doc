@@ -67,9 +67,12 @@ and `copy_dedupe_crc_table`.
 
 The utility accepts `--set KEY=VALUE` with `--password` (schema-admin
 secret); `--sync-config` writes the reloadable snapshot derived from
-configuration. Both are database mutations, not local-only edits. Restrict
-database write access and coordinate changes across hosts; the sync action
-does not itself require the CLI schema-admin password in this baseline.
+configuration. Both are database mutations, not local-only edits. Starting with source
+3.4.678, both commands require the schema-admin password via `--password`.
+Older source 3.4.676 did not check that password for `--sync-config`.
+Restrict
+database write access and coordinate changes across hosts; the CLI check does not replace database-level authorization. Users with
+SQL write privileges on the control tables can bypass CLI checks.
 Do not place actual secrets in shell history or diagnostic output.
 A stored snapshot is not proof every mount has applied it. Verify the
 effective behavior and logs on each participating host; no simultaneous
