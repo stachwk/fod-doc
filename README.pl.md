@@ -36,7 +36,7 @@ Przed wyborem wdrożenia przeczytaj [praktyczne zastosowania i ograniczenia](doc
 | --- | --- |
 | 1. Poznaj działanie | [Architektura](docs/architecture.pl.md) |
 | 2. Uruchom pierwszą instancję | [Docker i GHCR](docs/docker-ghcr.pl.md) |
-| 3. Zrozum ustawienia | [Konfiguracja (EN)](docs/configuration.md) |
+| 3. Zrozum ustawienia | [Katalog parametrów (PL)](docs/parameters.pl.md) · [Konfiguracja (EN)](docs/configuration.md) |
 | 4. Przygotuj INI | [Przykładowy plik INI](examples/fod_config.example.ini) |
 
 Zacznij od izolowanego wdrożenia z jednym primary i niekrytycznych plików.

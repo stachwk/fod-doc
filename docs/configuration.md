@@ -6,6 +6,10 @@ for this update is **3.4.659**; see the [Docker guide](docker-ghcr.md) for the
 published-image status. The maintained, password-safe example is
 [`fod_config.example.ini`](../examples/fod_config.example.ini).
 
+For a per-key reference including fallback, example value, accepted range,
+environment override and operational trade-offs, see [parameter reference](parameters.md)
+([Polski](parameters.pl.md)).
+
 ## Precedence
 
 For mounts through `fod-bootstrap`:
