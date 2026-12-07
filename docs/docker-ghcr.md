@@ -33,6 +33,18 @@ The packages are public and normally do not require `docker login`. If GHCR
 requires authentication, use a GitHub token with package-read access; never
 put it in Compose or an INI file.
 
+The Compose files are demonstration configurations, not hardened production
+templates. Review [security and hardening](security.md) first. Check registry
+manifests for the host architecture before deployment:
+
+```bash
+docker buildx imagetools inspect ghcr.io/stachwk/fod-client:3.4.659
+docker buildx imagetools inspect ghcr.io/stachwk/postgres-18-fod-32k:18.7
+```
+
+Record the returned digests; exact tags are not immutable. These commands
+must succeed in your environment; a source build does not prove availability.
+
 ## libfuse and host requirements
 
 The client image contains FOD linked with libfuse3 3.18.3 and the matching
@@ -63,7 +75,7 @@ adjust the systemd paths below.
 
 ```bash
 sudo apt update
-sudo apt install ca-certificates curl
+sudo apt install ca-certificates curl git
 sudo install -m 0755 -d /etc/apt/keyrings
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
   -o /etc/apt/keyrings/docker.asc
@@ -165,17 +177,21 @@ Initialize the schema once before enabling the full Compose service. For a
 single primary:
 
 ```bash
+sudo systemctl daemon-reload
 sudo systemctl enable --now fod-mount-propagation.service
 cd /opt/fod
 sudo docker compose up -d primary
-sudo docker compose --profile init run --rm fod-init
-sudo docker compose down
-sudo systemctl daemon-reload
+sudo docker compose --profile init run --rm fod-init && sudo docker compose down
 sudo systemctl enable --now fod-compose.service
 sudo systemctl status fod-compose.service
 ```
 
 For the replicated example, start `primary` and `replica1` before `fod-init`.
+Docker restart policies can start an existing FOD container before this
+systemd mount preparation on reboot. For systemd-managed deployments,
+use a local Compose override with `services.fod.restart: "no"` (nested YAML)
+and supervise recovery explicitly; test reboot and outage behavior. Run
+`systemctl daemon-reload` after creating the units and before enabling them.
 The systemd service does not initialize or delete FOD data; `docker compose
 down` preserves named PostgreSQL volumes.
 
@@ -183,16 +199,23 @@ down` preserves named PostgreSQL volumes.
 
 The complete example is [`examples/docker-single/`](../examples/docker-single/).
 From that directory, prepare local files and replace all placeholder
-passwords:
+passwords. Prepare the files first:
 
 ```bash
+umask 077
 cp .env.example .env
 chmod 600 .env
 cp fod.ini.example fod.ini
 chmod 600 fod.ini
+```
+
+Edit both files, prepare the empty shared mountpoint as described above, and
+continue only on a fresh intended database. Check every command's exit status;
+stop if initialization fails.
+
+```bash
 docker compose up -d primary
-docker compose --profile init run --rm fod-init
-docker compose up -d fod
+docker compose --profile init run --rm fod-init && docker compose up -d fod
 docker compose ps
 docker compose logs --tail=100 fod
 findmnt -T /srv/fod/mount
@@ -201,11 +224,16 @@ findmnt -T /srv/fod/mount
 The example publishes PostgreSQL on `127.0.0.1:55441`. Do not expose it on
 all host interfaces without a deliberate firewall and TLS configuration.
 `fod-init` initializes FOD with 32,768-byte storage blocks; this is separate
-from PostgreSQL's 32 KiB `BLCKSZ`. Verify the mount before using it:
+from PostgreSQL's 32 KiB `BLCKSZ`. Verify the exact mountpoint and FUSE filesystem type (not merely the
+underlying bind mount) before using it. Run the following only on disposable
+data after confirming the intended mount identity:
 
 ```bash
-printf 'FOD is ready\n' | sudo tee /srv/fod/mount/hello.txt
-sudo cat /srv/fod/mount/hello.txt
+if findmnt -rn -T /srv/fod/mount -o TARGET,FSTYPE | grep -Eq '^/srv/fod/mount fuse(3|[.].*)?$'; then
+  sudo mktemp /srv/fod/mount/fod-test.XXXXXXXX
+else
+  echo 'ERROR: expected FUSE mount not found' >&2
+fi
 ```
 
 The example has `allow_other=false`. With rootful Docker, host users do not
@@ -226,12 +254,20 @@ cp .env.example .env
 chmod 600 .env
 cp fod.ini.example fod.ini
 chmod 600 fod.ini
+```
+
+Edit both files, replace replication credentials, and prepare the shared
+mountpoint before continuing. Use a fresh intended database and standby volume.
+
+```bash
 docker compose up -d primary
 docker compose up -d replica1
 docker compose ps
 ```
 
-The standby runs `pg_basebackup` and joins streaming replication. Check role,
+The standby runs `pg_basebackup` and joins streaming replication. A nonempty
+standby data directory without PG_VERSION is rejected rather than erased;
+inspect it and provision a fresh volume after an interrupted bootstrap. Check role,
 replication state and PostgreSQL page size on each server:
 
 ```bash
@@ -247,8 +283,7 @@ Expect `state = streaming`, `pg_is_in_recovery() = true`, and
 `block_size = 32768`. Then initialize FOD and start the mount:
 
 ```bash
-docker compose --profile init run --rm fod-init
-docker compose up -d fod
+docker compose --profile init run --rm fod-init && docker compose up -d fod
 docker compose logs --tail=100 fod
 findmnt -T /srv/fod/mount
 ```
@@ -331,6 +366,6 @@ findmnt -T /srv/fod/mount -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
 ```
 
 Unmount only FUSE layers after all Compose services stop. Preserve the
-underlying ext4 bind mount and its `rshared` propagation for the next start.
+underlying host bind mount and its `rshared` propagation for the next start.
 Remove that bind mount only when retiring the host configuration and no FOD
 container is running.

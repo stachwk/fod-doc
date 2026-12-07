@@ -75,7 +75,6 @@ services:
     profiles: [init]
     image: ${FOD_CLIENT_IMAGE:-ghcr.io/stachwk/fod-client:3.4.659}
     restart: "no"
-    env_file: .env
     environment:
       FOD_CONFIG: /etc/fod/fod.ini
       FOD_PG_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
@@ -98,7 +97,6 @@ services:
     image: ${FOD_CLIENT_IMAGE:-ghcr.io/stachwk/fod-client:3.4.659}
     container_name: fod-client
     restart: unless-stopped
-    env_file: .env
     environment:
       FOD_CONFIG: /etc/fod/fod.ini
       FOD_PG_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}

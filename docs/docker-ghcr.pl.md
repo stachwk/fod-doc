@@ -40,6 +40,18 @@ Obraz PostgreSQL zawiera serwer skompilowany z `BLCKSZ=32KiB`. To rozmiar
 strony PostgreSQL, niezależny od bloku FOD. Nie zastępuj go standardowym
 `postgres:18`, który używa domyślnego bloku 8 KiB.
 
+Przykłady Compose są demonstracyjne, nie są utwardzonymi szablonami
+produkcyjnymi. Zobacz [bezpieczeństwo](security.pl.md). Przed wdrożeniem
+sprawdź manifesty i architekturę hosta:
+
+```bash
+docker buildx imagetools inspect ghcr.io/stachwk/fod-client:3.4.659
+docker buildx imagetools inspect ghcr.io/stachwk/postgres-18-fod-32k:18.7
+```
+
+Zapisz zwrócone digesty; dokładny tag nie gwarantuje niezmienności obrazu.
+Polecenia muszą zakończyć się sukcesem w Twoim środowisku.
+
 ## Libfuse w kontenerze FOD
 
 Używaj klienta `ghcr.io/stachwk/fod-client`; to on dostarcza warstwę FUSE FOD.
@@ -188,15 +200,20 @@ Przed włączeniem `fod-compose.service` wykonaj jednorazową inicjalizację
 schematu zgodnie z wariantem poniżej. Dla przykładu single-primary:
 
 ```bash
+sudo systemctl daemon-reload
 sudo systemctl enable --now fod-mount-propagation.service
 cd /opt/fod
 sudo docker compose up -d primary
-sudo docker compose --profile init run --rm fod-init
-sudo docker compose down
-sudo systemctl daemon-reload
+sudo docker compose --profile init run --rm fod-init && sudo docker compose down
 sudo systemctl enable --now fod-compose.service
 sudo systemctl status fod-compose.service
 ```
+
+Polityka restartu Dockera może uruchomić istniejący kontener FOD przed
+przygotowaniem propagacji przez systemd. W wariancie zarządzanym przez systemd
+użyj lokalnego nadpisania Compose z `services.fod.restart: "no"` (zagnieżdżony
+YAML), jawnie nadzoruj odzyskiwanie i przetestuj reboot oraz awarię.
+Po utworzeniu jednostek wykonaj `systemctl daemon-reload` przed ich włączeniem.
 
 W wariancie z repliką najpierw uruchom `primary` i `replica1`, a potem
 wykonaj `fod-init`, zgodnie z instrukcją wariantu B. Usługa systemd nie
@@ -291,12 +308,12 @@ skonfiguruj właścicieli oraz prawa plików; ta opcja pozwala innym użytkownik
 wejść przez mount, ale sama nie nadaje praw do danych.
 
 Uruchom bazę, zainicjalizuj schemat FOD jednorazowym kontenerem i uruchom
-mount:
+mount tylko dla nowej, celowo wybranej bazy. Sprawdzaj kod wyjścia każdego
+polecenia; po błędzie inicjalizacji nie uruchamiaj klienta:
 
 ```bash
 docker compose up -d primary
-docker compose --profile init run --rm fod-init
-docker compose up -d fod
+docker compose --profile init run --rm fod-init && docker compose up -d fod
 docker compose ps
 ```
 
@@ -309,11 +326,15 @@ docker compose logs --tail=100 fod
 findmnt -T /srv/fod/mount
 ```
 
-Test zapisu wykonuj dopiero, gdy mount jest widoczny:
+Test zapisu wykonuj tylko na danych testowych po potwierdzeniu tożsamości
+właściwego montowania FUSE, nie samego katalogu lub bind mounta:
 
 ```bash
-printf 'FOD is ready\n' | sudo tee /srv/fod/mount/hello.txt
-sudo cat /srv/fod/mount/hello.txt
+if findmnt -rn -T /srv/fod/mount -o TARGET,FSTYPE | grep -Eq '^/srv/fod/mount fuse(3|[.].*)?$'; then
+  sudo mktemp /srv/fod/mount/fod-test.XXXXXXXX
+else
+  echo 'ERROR: expected FUSE mount not found' >&2
+fi
 ```
 
 ## Wariant B: primary i standby PostgreSQL
@@ -332,7 +353,9 @@ chmod 600 fod.ini
 ```
 
 Uruchom primary i poczekaj na jego healthcheck. Następnie uruchom standby,
-który wykonuje `pg_basebackup` i dołącza do strumieniowej replikacji:
+który wykonuje `pg_basebackup` i dołącza do strumieniowej replikacji.
+Niepusty katalog danych standby bez PG_VERSION zostanie odrzucony zamiast
+usunięty; po przerwanym bootstrapie sprawdź jego stan i przygotuj nowy wolumen:
 
 ```bash
 docker compose up -d primary
@@ -357,8 +380,7 @@ Oczekuj `state = streaming`, `pg_is_in_recovery() = true` i `block_size =
 32768`. Dopiero wtedy zainicjalizuj schemat i uruchom klienta FOD:
 
 ```bash
-docker compose --profile init run --rm fod-init
-docker compose up -d fod
+docker compose --profile init run --rm fod-init && docker compose up -d fod
 docker compose logs --tail=100 fod
 findmnt -T /srv/fod/mount
 ```
@@ -412,17 +434,17 @@ findmnt -T /srv/fod/mount -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
 
 Po zatrzymaniu całego Compose odmontuj wyłącznie warstwy FUSE z hosta. Poniższa
 komenda sprawdza typ najwyższej warstwy przed każdym `umount` i zatrzymuje się
-na bazowym bind mouncie ext4:
+na bazowym bind mouncie hosta:
 
 ```bash
 while fstype=$(findmnt -rn -T /srv/fod/mount -o FSTYPE 2>/dev/null | tail -n 1) &&
   [[ "$fstype" == fuse || "$fstype" == fuse3 || "$fstype" == fuse.* ]]; do
-  sudo umount /srv/fod/mount
+  sudo umount /srv/fod/mount || break
 done
 findmnt -T /srv/fod/mount -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
 ```
 
-Bind mount ext4, utworzony wcześniej przez `mount --bind` i
+Bind mount hosta, utworzony wcześniej przez `mount --bind` i
 `mount --make-rshared`, jest wymagany do propagacji przy kolejnym uruchomieniu
 FOD; pozostaw go na hoście. Zarządzana procedura zatrzymania FOD usuwa
 nieaktywne warstwy FUSE i zachowuje ten bind mount. Usuń go osobno tylko wtedy,

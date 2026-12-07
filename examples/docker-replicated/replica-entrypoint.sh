@@ -16,7 +16,12 @@ if [ ! -s "${PGDATA}/PG_VERSION" ]; then
   done
 
   mkdir -p "${PGDATA}"
-  find "${PGDATA}" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+  # Refuse to erase unknown or partially initialized standby data.
+  existing_entry=$(find "${PGDATA}" -mindepth 1 -maxdepth 1 -print -quit) || exit 2
+  if [ -n "${existing_entry}" ]; then
+    echo "Standby data directory is not empty and has no PG_VERSION; inspect it before retrying." >&2
+    exit 2
+  fi
   export PGPASSWORD="${FOD_REPLICATION_PASSWORD}"
   pg_basebackup \
     -h "${PRIMARY_HOST}" -p "${PRIMARY_PORT}" \

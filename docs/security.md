@@ -26,8 +26,10 @@ operations with a restricted runtime account before production.
 The supplied Compose examples are isolated demonstration deployments, not
 least-privilege production templates. They reuse POSTGRES_USER and
 POSTGRES_PASSWORD for database initialization and runtime; a bootstrap
-POSTGRES_USER may be a superuser. They also share .env across services,
-including administrative credentials, and use local trust authentication.
+POSTGRES_USER may be a superuser. Database services still receive .env, including administrative credentials,
+and use local trust authentication. FOD runtime and init services receive
+only the explicitly configured connection environment; init also receives
+the schema administrator secret as a command argument.
 Separate service-specific credentials, restrict local socket access and
 replace trust with suitable authentication after adapting health checks.
 Do not merely revoke privileges from a live installation without testing.

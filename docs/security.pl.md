@@ -26,8 +26,10 @@ wymagane operacje na ograniczonym koncie przed produkcją.
 Przykłady Compose są izolowanymi wdrożeniami demonstracyjnymi, a nie
 produkcyjnymi szablonami minimalnych uprawnień. Używają POSTGRES_USER oraz
 POSTGRES_PASSWORD do inicjalizacji i pracy FOD; początkowy POSTGRES_USER
-może być superużytkownikiem. Współdzielą też .env między usługami, w tym
-poświadczenia administracyjne, i stosują lokalne uwierzytelnianie trust.
+może być superużytkownikiem. Usługi bazy nadal otrzymują .env, w tym poświadczenia administracyjne,
+i stosują lokalne uwierzytelnianie trust. Usługi runtime i init FOD otrzymują
+tylko jawnie skonfigurowane zmienne połączenia; init dostaje dodatkowo sekret
+administratora schematu w argumencie polecenia.
 Rozdziel poświadczenia usług, ogranicz dostęp do lokalnego gniazda i zastąp
 trust odpowiednim uwierzytelnianiem po dostosowaniu healthchecków.
 Nie odbieraj uprawnień działającej instalacji bez testów.
