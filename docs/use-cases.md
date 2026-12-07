@@ -13,9 +13,10 @@ or generated files without keeping separate copies. Each host mounts FOD
 against the same authoritative PostgreSQL filesystem. PostgreSQL coordinates
 namespace changes and shared ownership.
 
-Start with `lock_backend=postgres_lease`, preserve permission checks and use
+For writable mounts start with `lock_backend=postgres_lease`, preserve permission checks and use
 one authoritative primary. Validate concurrency and cache behavior with
-your actual applications. A mount is not an offline copy.
+your actual applications. Read-only mount locks are local, not a distributed
+writer coordination mechanism. A mount is not an offline copy.
 
 ## 2. Centralized document and application storage
 
@@ -62,7 +63,9 @@ verify the installed build includes the indexer.
 ## 5. Large file copy with explicit recovery
 
 The dedicated `fod-copy` workflow records durable progress in PostgreSQL.
-Competing access to a partial destination returns EBUSY. Resume requires
+After database admission, competing access to a partial destination returns
+EBUSY. Source and destination must be on the same mount; a new destination
+must not exist. An error before admission may leave an ordinary empty file. Resume requires
 matching source identity and a valid new owner after the old owner expires.
 Abandonment is an explicit checked deletion of an incomplete copy.
 

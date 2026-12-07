@@ -1,5 +1,9 @@
 # Jak działa FOD
 
+[Strona główna](../README.pl.md) · [English](architecture.md)
+
+Dotyczy źródeł FOD 3.4.676, schemat 44 (2026-12-07).
+
 ## W skrócie
 
 FOD udostępnia katalogi i pliki jako system plików montowany w Linuksie.
@@ -40,6 +44,34 @@ Linux, FUSE i FOD mogą buforować dane lub metadane. Ustawienia `fopen_direct_i
 FUSE writeback cache, read-ahead i cache TTL sterują różnymi warstwami; nie są
 one wzajemnymi zamiennikami.
 
+### Trwałość i widoczność
+
+Udany write może potwierdzić przyjęcie danych do bufora, niekoniecznie
+trwały commit PostgreSQL. Aplikacje wymagające trwałości muszą sprawdzać
+błędy synchronizacji. Zachowaj synchronous_commit=on i PostgreSQL fsync=on
+dla zwykłej lokalnej odporności na awarię; trwałość zdalna zależy także
+od konfiguracji replikacji. Close, udany write i backup to różne gwarancje.
+
+W tej wersji fsync pliku na zapisywalnym mouncie opróżnia brudny stan,
+sprawdza autorytatywną generację zawartości i czeka na potwierdzenia
+unieważnienia cache jądra. Oczekiwanie na potwierdzenia ma limit 30 sekund
+(nie jest to limit całkowitego czasu fsync); timeout zwraca EIO, nawet jeśli
+dane zostały już zapisane. Fsync pliku na mouncie tylko do odczytu zwraca
+EROFS. Wygasłe sesje cache mogą blokować tę barierę do poprawnego
+odmontowania lub jawnego odzyskania po zewnętrznym fencing. Nie usuwaj
+rekordów koordynacji w celu ominięcia bariery. Zobacz
+[diagnostykę](troubleshooting.pl.md).
+
+### Współdzielenie danych i deduplikacja
+
+Nazwy i metadane plików są odrębne od obiektów zawartości. Wspierane
+operacje mogą współdzielić zawartość między wieloma referencjami plików.
+Nie gwarantuje to deduplikacji każdego zwykłego zapisu ani identycznej
+semantyki hardlinków i plików współdzielących dane. Opcjonalny indekser
+rozpoznaje duplikaty zawartości; deduplikacja kopiowania jest konfigurowana
+oddzielnie. Mierz rzeczywiste zajęcie bazy, WAL i koszt utrzymania zamiast
+zakładać stały współczynnik deduplikacji.
+
 ## Wiele hostów
 
 Kilka mountów może korzystać z tego samego systemu plików. PostgreSQL jest
@@ -52,6 +84,24 @@ Wdrożenie wymaga jednej logicznej kolejności zapisów w PostgreSQL. Można uż
 primary i standby, jeśli failover zachowuje jednego autorytatywnego primary.
 Niezależne, równoległe primary z późniejszym uzgadnianiem konfliktów nie jest
 odpowiednim modelem dla tego systemu plików.
+
+### Własność, blokady i cache
+
+PostgreSQL koordynuje własność zapisu pliku i nazwy docelowej przez lease
+oraz tokeny fencing, a także śledzi otwarte uchwyty dla odroczonego usuwania
+plików po unlink. To mechanizmy odrębne od blokad POSIX aplikacji.
+Używaj postgres_lease dla współdzielonych zapisywalnych mountów; blokady
+memory są lokalne, a mount tylko do odczytu używa backendu memory nawet
+przy konfiguracji postgres_lease. Nie polegaj na blokadach mounta tylko
+do odczytu przy koordynacji zdalnych zapisów.
+
+Zmiana przestrzeni nazw aktualizuje generację w bazie w tej samej
+transakcji. Unieważnianie cache i potwierdzenia koordynują uczestniczących
+klientów; mount może zostać odłączony po utracie wiarygodnej koordynacji.
+Efektywne TTL wpisów katalogowych i negatywnych wpisów wynoszą zero.
+Ścisły odczyt międzyhostowy dodatkowo omija cache jądra i FOD na odpowiednich
+ścieżkach. Nie oznacza to natychmiastowej widoczności niezatwierdzonych
+buforów, pełnej zgodności POSIX ani automatycznego HA.
 
 ## Rozmiary, których nie należy mylić
 
@@ -76,9 +126,18 @@ fod-copy --resume /mnt/fod/source.bin /mnt/fod/destination.bin
 fod-copy --abandon /mnt/fod/source.bin /mnt/fod/destination.bin
 ```
 
-Nieukończony plik docelowy ma widoczną nazwę, ale próby zwykłego odczytu, otwarcia czy modyfikacji z innych uchwytów lub mountów otrzymują `EBUSY`. Po awarii można wznowić kopiowanie tylko z prawidłową tożsamością i niezmienioną zawartością źródła oraz po zatwierdzeniu uprawnień i własności przez PostgreSQL. Żywego właściciela nie wolno zastępować tylko dlatego, że zerwało się jedno połączenie. Porzucenie niepełnej kopii jest jawną, chronioną kontrolami operacją.
+Źródło i cel muszą znajdować się na tym samym mouncie FOD. Nowe kopiowanie
+wymaga nieistniejącego celu: narzędzie tworzy pusty plik z wyłącznością
+przed rozpoczęciem koordynowanej operacji w bazie. Błąd przed przyjęciem
+operacji może więc pozostawić zwykły pusty plik; nie każde nieudane
+wywołanie można wznowić. Sprawdź stan przed ponowieniem i nie usuwaj
+automatycznie celu aktywnego kopiowania. Porzucenie wymaga czytelnego
+źródła na tym samym mouncie i usuwa niepełny cel; nie uruchamiaj go
+jako rutynowego następnego kroku.
 
-**Warunki:** wszystkie uczestniczące mounty muszą pracować w ścisłym trybie międzyhostowego direct I/O, bez konkurencyjnych otwartych uchwytów pliku docelowego. Tryb ścisły odrzuca `mmap` dla odpowiednich uchwytów. Testy lokalne i międzyhostowe nie są dowodem automatycznego failoveru PostgreSQL, ochrony przed split-brain ani zachowania istniejących deskryptorów po awarii. Użyj kompatybilnego wydania `fod-copy` i klienta FOD; przykładowy obraz GHCR może być starszy od źródeł.
+Po przyjęciu operacji nieukończony plik docelowy ma widoczną nazwę, ale próby zwykłego odczytu, otwarcia czy modyfikacji z innych uchwytów lub mountów otrzymują `EBUSY`. Po awarii można wznowić kopiowanie tylko z prawidłową tożsamością i niezmienioną zawartością źródła oraz po zatwierdzeniu uprawnień i własności przez PostgreSQL. Żywego właściciela nie wolno zastępować tylko dlatego, że zerwało się jedno połączenie. Porzucenie niepełnej kopii jest jawną, chronioną kontrolami operacją.
+
+**Warunki:** wszystkie aktywne mounty tego systemu plików muszą pracować w ścisłym trybie międzyhostowego direct I/O, bez konkurencyjnych otwartych uchwytów pliku docelowego. Tryb ścisły odrzuca `mmap` dla odpowiednich uchwytów. Testy lokalne i międzyhostowe nie są dowodem automatycznego failoveru PostgreSQL, ochrony przed split-brain ani zachowania istniejących deskryptorów po awarii. Użyj kompatybilnego wydania `fod-copy` i klienta FOD; przykładowy obraz GHCR może być starszy od źródeł.
 
 ## Wymagania uruchomieniowe
 

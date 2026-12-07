@@ -1,5 +1,9 @@
 # FOD architecture
 
+[Home](../README.md) · [Polski](architecture.pl.md)
+
+Applies to FOD source 3.4.676, schema 44 (2026-12-07).
+
 ## Overview
 
 FOD exposes directories and files through a Linux filesystem mount. Applications
@@ -38,6 +42,34 @@ Reads also pass through FOD and PostgreSQL. Linux, FUSE and FOD can each cache
 data or metadata. `fopen_direct_io`, FUSE writeback cache, read-ahead and cache
 TTLs control different layers; they are not interchangeable.
 
+### Durability and visibility
+
+A successful write can acknowledge buffered data; it is not necessarily a
+durable PostgreSQL commit. Applications requiring durability must check
+synchronization errors. Keep synchronous_commit=on and PostgreSQL fsync=on
+for normal local crash durability; remote durability also depends on the
+replication configuration. A close, a successful write and a backup are
+different guarantees.
+
+In this release writable-mount file fsync flushes dirty state, then checks
+the authoritative content generation and waits for pending kernel cache
+invalidation acknowledgements. The acknowledgement wait has a 30-second
+deadline (not a total fsync latency limit); a timeout returns EIO even if
+data was already persisted. Read-only mount file fsync returns EROFS.
+Expired cache sessions may still block this barrier until clean unmount or
+explicit externally fenced recovery. Do not delete coordination records
+to bypass the barrier. See [troubleshooting](troubleshooting.md).
+
+### Data sharing and deduplication
+
+File names and metadata are distinct from payload objects. Multiple file
+references can share stored content through supported workflows. This is
+not a guarantee that every ordinary write is deduplicated, or that hardlinks
+and content-sharing files have identical semantics. The optional indexer
+identifies duplicate content; copy deduplication is separately configured.
+Measure actual database space, WAL and maintenance overhead rather than
+assuming a fixed deduplication ratio.
+
 ## Multiple hosts
 
 Multiple mounts can use the same filesystem. PostgreSQL is the shared authority
@@ -49,6 +81,23 @@ The deployment must expose one logical PostgreSQL write order. A primary and
 standby are compatible when failover preserves one authoritative primary.
 Independent writable primaries followed by conflict reconciliation are not a
 suitable filesystem consistency model.
+
+### Ownership, locks and caches
+
+PostgreSQL coordinates destination and file write ownership with leases
+and fencing tokens, and tracks open handles for deferred deletion of
+unlinked files. This is separate from application POSIX locking.
+Use postgres_lease for shared writable mounts; memory locks are local,
+and read-only mounts use the memory backend even when postgres_lease is
+configured. Do not rely on read-only mount locks to coordinate remote writers.
+
+Namespace changes advance a database-backed generation in the mutation
+transaction. Cache invalidation and acknowledgement coordinate participating
+clients; a mount may detach on loss of trustworthy coordination.
+Entry and negative-entry TTLs are effectively zero in this release.
+Strict cross-mount reads additionally bypass kernel and FOD read caches
+for relevant paths. These mechanisms do not imply instantaneous visibility
+of uncommitted buffers, complete POSIX compatibility or automatic HA.
 
 ## Distinguish the different block and request sizes
 
@@ -73,9 +122,18 @@ fod-copy --resume /mnt/fod/source.bin /mnt/fod/destination.bin
 fod-copy --abandon /mnt/fod/source.bin /mnt/fod/destination.bin
 ```
 
-A destination undergoing this operation remains named in directory listings but is unavailable for normal reads, opens and modifications: competing operations return `EBUSY`. An interrupted copy is not considered complete. Resume requires the original source identity, a matching source fingerprint and PostgreSQL authorization; a live owner cannot be displaced merely because a single connection failed. The explicit abandon operation is subject to ownership/permissions and expiry checks and deletes the incomplete destination only when safe.
+Use source and destination on the same FOD mount. A new copy requires a
+nonexistent destination: the helper creates an empty file exclusively
+before starting the database-coordinated operation. An error before
+operation admission can therefore leave an ordinary empty destination;
+not every failed invocation is resumable. Inspect the state before retrying,
+and never blindly remove a destination belonging to an active copy.
+Abandon requires a readable source on the same mount and is destructive
+to the incomplete destination; do not run it as a routine next step.
 
-**Prerequisites:** all participating mounts must use the strict cross-mount direct-I/O mode, and no competing open destination handles may exist. The strict mode avoids kernel page-cache bypasses of PostgreSQL admission; it rejects `mmap` for relevant file handles. This workflow has focused local and cross-host validation, but does **not** establish automatic PostgreSQL failover, split-brain prevention or seamless recovery of existing file descriptors. Ensure the installed `fod-copy` binary and mounted client are from a compatible release. The GHCR example image below may be older than the source version described here.
+Once the operation is admitted, a destination undergoing it remains named in directory listings but is unavailable for normal reads, opens and modifications: competing operations return `EBUSY`. An interrupted copy is not considered complete. Resume requires the original source identity, a matching source fingerprint and PostgreSQL authorization; a live owner cannot be displaced merely because a single connection failed. The explicit abandon operation is subject to ownership/permissions and expiry checks and deletes the incomplete destination only when safe.
+
+**Prerequisites:** all live mounts sharing the filesystem must use the strict cross-mount direct-I/O mode, and no competing open destination handles may exist. The strict mode avoids kernel page-cache bypasses of PostgreSQL admission; it rejects `mmap` for relevant file handles. This workflow has focused local and cross-host validation, but does **not** establish automatic PostgreSQL failover, split-brain prevention or seamless recovery of existing file descriptors. Ensure the installed `fod-copy` binary and mounted client are from a compatible release. The GHCR example image below may be older than the source version described here.
 
 ## Runtime requirements
 

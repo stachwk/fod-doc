@@ -13,9 +13,10 @@ generowanych plików bez utrzymywania osobnych kopii. Każdy host montuje FOD
 i łączy się z tym samym autorytatywnym systemem plików w PostgreSQL.
 Baza koordynuje zmiany przestrzeni nazw i współdzieloną własność.
 
-Zacznij od `lock_backend=postgres_lease`, zachowaj kontrolę uprawnień i
+Dla zapisywalnych mountów zacznij od `lock_backend=postgres_lease`, zachowaj kontrolę uprawnień i
 używaj jednego autorytatywnego primary. Sprawdź operacje współbieżne i cache
-z docelowymi aplikacjami. Mount nie jest kopią offline.
+z docelowymi aplikacjami. Blokady mounta tylko do odczytu są lokalne, nie
+koordynują zdalnych zapisów. Mount nie jest kopią offline.
 
 ## 2. Centralne przechowywanie dokumentów i plików aplikacji
 
@@ -62,8 +63,9 @@ indeksera w swoim wydaniu.
 
 ## 5. Kopiowanie dużych plików z możliwością odzyskania
 
-Dedykowany `fod-copy` zapisuje trwały postęp w PostgreSQL. Konkurencyjny
-dostęp do częściowego celu zwraca EBUSY. Wznowienie wymaga zgodnej
+Dedykowany `fod-copy` zapisuje trwały postęp w PostgreSQL. Po przyjęciu operacji w bazie konkurencyjny dostęp do częściowego celu
+zwraca EBUSY. Źródło i cel muszą być na tym samym mouncie; nowy cel nie może
+istnieć. Błąd przed przyjęciem operacji może pozostawić zwykły pusty plik. Wznowienie wymaga zgodnej
 tożsamości źródła oraz prawidłowej nowej własności po wygaśnięciu
 poprzedniej. Porzucenie jest jawnym, kontrolowanym usunięciem niepełnej kopii.
 
