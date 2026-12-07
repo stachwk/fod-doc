@@ -40,7 +40,7 @@ Przed wyborem wdrożenia przeczytaj [praktyczne zastosowania i ograniczenia](doc
 | 4. Przygotuj INI | [Przykładowy plik INI](examples/fod_config.example.ini) · [Profile konfiguracji](docs/profiles.pl.md) |
 
 Zobacz [diagnostykę FOD](docs/troubleshooting.pl.md) oraz
-[kopie zapasowe i odtwarzanie](docs/backup-recovery.pl.md).
+[kopie zapasowe i odtwarzanie](docs/backup-recovery.pl.md) · [Monitorowanie](docs/monitoring.pl.md).
 
 Zacznij od izolowanego wdrożenia z jednym primary i niekrytycznych plików.
 Przed użyciem ważnych danych sprawdź zgodność aplikacji, uprawnienia, kopie
