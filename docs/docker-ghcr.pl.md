@@ -462,3 +462,8 @@ docker run --rm \
 Ta kontrola sprawdza hostowe `/dev/fuse` i uprawnienia kontenera. Nie wymaga
 instalacji libfuse na hoście. Jeżeli sprawdzenie przejdzie, a montowanie nadal
 jest odrzucane, sprawdź wersję jądra i hostowy profil AppArmor.
+
+## Dalsza diagnostyka
+
+Błędy połączenia, schematu, uprawnień, pojemności i odzyskiwania opisuje
+[przewodnik diagnostyczny FOD](troubleshooting.pl.md).

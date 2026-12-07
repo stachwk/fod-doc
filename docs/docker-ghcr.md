@@ -281,6 +281,9 @@ networks do not connect separate physical hosts.
 
 ## Check libfuse and troubleshoot mounts
 
+For connection, schema, permission, capacity and recovery issues, see the
+[troubleshooting guide](troubleshooting.md).
+
 Check the client binary and helper inside the FOD image:
 
 ```bash

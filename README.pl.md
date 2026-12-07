@@ -39,6 +39,8 @@ Przed wyborem wdrożenia przeczytaj [praktyczne zastosowania i ograniczenia](doc
 | 3. Zrozum ustawienia | [Katalog parametrów (PL)](docs/parameters.pl.md) · [Konfiguracja (EN)](docs/configuration.md) |
 | 4. Przygotuj INI | [Przykładowy plik INI](examples/fod_config.example.ini) · [Profile konfiguracji](docs/profiles.pl.md) |
 
+W razie problemów zobacz [diagnostykę FOD](docs/troubleshooting.pl.md).
+
 Zacznij od izolowanego wdrożenia z jednym primary i niekrytycznych plików.
 Przed użyciem ważnych danych sprawdź zgodność aplikacji, uprawnienia, kopie
 zapasowe i odtwarzanie. Standby nie zastępuje kopii zapasowej.
