@@ -11,9 +11,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 scripts/validate_docs.py --verbose 1
       - run: python3 -m unittest discover -s tests
-      - run: find examples -name '*.sh' -exec sh -n {} \;
+      - run: find examples -name '*.sh' -exec sh -c 'for f do sh -n "$f" || exit 1; done' sh {} +
       - name: Compose configuration
         run: |
           for dir in examples/docker-single examples/docker-replicated; do
-            (cd "$dir" && docker compose --env-file .env.example --profile init config --quiet) || exit 1
+            (cd "$dir" && cp .env.example .env && trap 'rm -f .env' EXIT && docker compose --env-file .env --profile init config --quiet) || exit 1
           done
