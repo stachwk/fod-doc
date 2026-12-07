@@ -494,7 +494,7 @@ Cache lifetime for capacity statistics (df). Longer reduces accounting queries b
 
 **Fallback:** `postgres_lease` · **Example:** `postgres_lease` · **Range / type:** memory, postgres_lease · **ENV:** `FOD_LOCK_BACKEND`
 
-POSIX lock backend. PostgreSQL leases share lock state across hosts; memory is local only. Keep postgres_lease for shared mounts; this is not a switch for all ownership mechanisms.
+POSIX lock backend. PostgreSQL leases share lock state across hosts; memory is local only. Keep postgres_lease for shared writable mounts. Read-only mounts use memory regardless of this setting; this is not a switch for all ownership mechanisms.
 
 ### `lock_lease_ttl_seconds`
 

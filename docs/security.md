@@ -129,7 +129,7 @@ but do not treat it as a database authorization boundary. Test denied
 writes, traversal, rename and access from unauthorized users. Never disable
 permission checks or ownership controls for speed.
 
-Keep postgres_lease for shared POSIX locks. Use one authoritative PostgreSQL
+Keep postgres_lease for shared POSIX locks on writable mounts. Read-only mounts use local memory locks; do not rely on them for distributed writer coordination. Use one authoritative PostgreSQL
 primary; external HA must fence the old writer before promotion. Endpoint
 routing is not consensus or fencing. Lease expiry does not establish host
 isolation. Never delete ownership records as a recovery shortcut. Stop

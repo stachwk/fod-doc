@@ -6,7 +6,7 @@
 
 **System plików dla Linuksa, przechowujący dane w PostgreSQL i dostępny przez zwykłe operacje na plikach i katalogach.**
 
-[English](README.md) · [Zastosowania](docs/use-cases.pl.md) · [Instalacja](docs/docker-ghcr.pl.md) · [Konfiguracja](docs/configuration.md)
+[English](README.md) · [Zastosowania](docs/use-cases.pl.md) · [Instalacja](docs/docker-ghcr.pl.md) · [Konfiguracja (EN)](docs/configuration.md)
 
 FOD łączy aplikacje linuksowe z trwałymi danymi i metadanymi plików w
 PostgreSQL za pośrednictwem FUSE. Aplikacja korzysta z zamontowanego

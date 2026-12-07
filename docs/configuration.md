@@ -1,5 +1,7 @@
 # Runtime configuration
 
+[Home](../README.md) · [Katalog parametrów (PL)](parameters.pl.md) · [Profile (PL)](profiles.pl.md)
+
 This guide describes the user-facing settings checked against FOD source
 version **3.4.676** on **2026-12-07**. The exact client image verified in GHCR
 for this update is **3.4.659**; see the [Docker guide](docker-ghcr.md) for the
@@ -175,7 +177,7 @@ precedence follows `env_first_than_ini` above.
 | `max_fs_size_bytes` | Optional per-filesystem payload quota and reported capacity ceiling. `0` disables the quota. The canonical filesystem value is initialized by `mkfs.fod`; see [storage block geometry](#storage-block-geometry). This is not a physical PostgreSQL disk-usage limit. |
 | `pg_visible_path` | Optional path PostgreSQL uses for the filesystem-capacity check. If omitted, FOD discovers the server data directory and checks its filesystem. |
 | `copy_dedupe_enabled`, `copy_dedupe_min_blocks`, `copy_dedupe_max_blocks`, `copy_dedupe_crc_table` | Control changed-block skipping for `copy_file_range`. The feature is off by default. The minimum is a block-count gate (`0` behaves as one block); maximum `0` removes the upper cap. The optional CRC table is stored in PostgreSQL and populated on demand. With `copy_dedupe_crc_table=false` (default), FOD skips per-block CRC calculation and storage; CRC is not required for file-data integrity. |
-| `lock_backend` | Selects `memory` or `postgres_lease`. PostgreSQL leases provide shared cross-host lock state; memory mode is process-local. |
+| `lock_backend` | Selects `memory` or `postgres_lease`. PostgreSQL leases provide shared cross-host POSIX lock state on writable mounts; memory mode is process-local. Read-only mounts use memory even when postgres_lease is configured. |
 | `lock_lease_ttl_seconds`, `lock_heartbeat_interval_seconds`, `lock_poll_interval_seconds` | Lease expiry, refresh cadence and wait polling cadence. All must be positive; keep heartbeat comfortably shorter than the lease TTL. |
 
 `[database]` contains the PostgreSQL connection identity and TLS settings;

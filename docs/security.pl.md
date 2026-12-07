@@ -131,7 +131,7 @@ ale nie traktuj tego jako granicy autoryzacji bazy. Testuj odrzucenie zapisu,
 przechodzenia po ścieżkach, rename i dostępu nieuprawnionych użytkowników.
 Nie wyłączaj kontroli uprawnień ani własności dla wydajności.
 
-Zachowaj postgres_lease dla współdzielonych blokad POSIX. Stosuj jeden
+Zachowaj postgres_lease dla współdzielonych blokad POSIX na zapisywalnych mountach. Mounty tylko do odczytu używają lokalnych blokad memory; nie polegaj na nich przy koordynacji zdalnych zapisów. Stosuj jeden
 autorytatywny primary; zewnętrzne HA musi odciąć starego primary przed
 promocją. Routing endpointów nie jest konsensusem ani fencingiem.
 Wygaśnięcie lease nie dowodzi izolacji hosta. Nie usuwaj rekordów własności

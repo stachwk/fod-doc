@@ -71,7 +71,7 @@ Remove transitional `hosts` if present. Do not use the profile unless the replic
 
 ## Shared safeguards and validation
 
-Profiles explicitly retain `synchronous_commit=on`, `default_permissions=true`, `use_fuse_context=true`, `lock_backend=postgres_lease`, immediate object cleanup, an enabled hang guard and disabled writeback cache. All disable runtime failover and writable-mount replica read routing; this is a deliberate conservative choice, not a change to program defaults. They do not replace fencing, backups or HA procedures.
+Profiles explicitly retain `synchronous_commit=on`, `default_permissions=true`, `use_fuse_context=true`, `lock_backend=postgres_lease`, immediate object cleanup, an enabled hang guard and disabled writeback cache. All disable runtime failover and writable-mount replica read routing; this is a deliberate conservative choice, not a change to program defaults. Read-only mounts use local memory POSIX locks regardless of the configured backend. They do not replace fencing, backups or HA procedures.
 
 Before use with important data:
 

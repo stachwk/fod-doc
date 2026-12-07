@@ -494,7 +494,7 @@ Czas cache statystyk pojemności (df). Dłuższy ogranicza zapytania, ale może 
 
 **Fallback:** `postgres_lease` · **Przykład:** `postgres_lease` · **Zakres / typ:** memory, postgres_lease · **ENV:** `FOD_LOCK_BACKEND`
 
-Backend blokad POSIX. Lease PostgreSQL współdzielą stan między hostami; memory jest lokalny. Dla wspólnych mountów zachowaj postgres_lease; nie jest przełącznikiem wszystkich mechanizmów własności.
+Backend blokad POSIX. Lease PostgreSQL współdzielą stan między hostami; memory jest lokalny. Dla wspólnych zapisywalnych mountów zachowaj postgres_lease. Mounty tylko do odczytu używają memory niezależnie od ustawienia; nie jest to przełącznik wszystkich mechanizmów własności.
 
 ### `lock_lease_ttl_seconds`
 

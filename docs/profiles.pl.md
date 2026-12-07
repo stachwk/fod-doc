@@ -71,7 +71,7 @@ Usuń przejściową listę `hosts`, jeżeli istnieje. Nie używaj profilu, jeśl
 
 ## Wspólne zabezpieczenia i walidacja
 
-Profile jawnie zachowują `synchronous_commit=on`, `default_permissions=true`, `use_fuse_context=true`, `lock_backend=postgres_lease`, natychmiastowe sprzątanie obiektów, aktywny hang guard i wyłączony writeback cache. Wszystkie wyłączają runtime failover i routing odczytów na repliki w zapisywalnym mouncie; to świadomy konserwatywny wybór, nie zmiana domyślnych wartości programu. Nie zastępują fencing, backupu ani procedury HA.
+Profile jawnie zachowują `synchronous_commit=on`, `default_permissions=true`, `use_fuse_context=true`, `lock_backend=postgres_lease`, natychmiastowe sprzątanie obiektów, aktywny hang guard i wyłączony writeback cache. Wszystkie wyłączają runtime failover i routing odczytów na repliki w zapisywalnym mouncie; to świadomy konserwatywny wybór, nie zmiana domyślnych wartości programu. Mounty tylko do odczytu używają lokalnych blokad POSIX memory niezależnie od konfiguracji backendu. Profile nie zastępują fencing, backupu ani procedury HA.
 
 Przed zastosowaniem na ważnych danych:
 
