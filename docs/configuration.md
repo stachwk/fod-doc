@@ -31,6 +31,32 @@ The example configuration is maintained at [`examples/fod_config.example.ini`](.
 
 FOD source **3.4.676** requires database schema **44**. Schema compatibility is checked at mount startup. An older client image is not interchangeable with a newer source checkout: verify the client version, database schema and published image tag before upgrading. No configuration switch upgrades the schema implicitly; follow the supported administrative upgrade procedure on an intentionally selected database.
 
+## Program defaults, example values and effective settings
+
+The fallback is used only when no higher-priority setting supplies a value.
+The example INI intentionally supplies a balanced starting configuration; it
+is not a list of the program's built-in defaults. Effective settings can also
+be restricted by the negotiated FUSE capabilities, mount role and consistency
+requirements.
+
+| Parameter | Program fallback | Example INI | Effect |
+| --- | --- | --- | --- |
+| `fuse_event_threads` | 1 | 8 | More callback workers permit greater concurrency, subject to admission limits. |
+| `write_flush_threshold_bytes` | 0 | 67108864 (64 MiB) | Zero disables threshold-triggered flushing, not normal flush/fsync handling. |
+| `copy_dedupe_min_blocks` | 0 | 16 | Zero behaves as one block when the copy deduplication optimization is enabled. |
+| `lock_poll_interval_seconds` | 0.05 s | 0.1 s | Shorter waits increase polling frequency and database load. Must be positive. |
+| `task_read_active_limit` | 0 | 0 | Zero disables logical read admission enforcement. |
+| `task_write_active_limit` | 0 | 4 | Zero disables logical write/copy admission enforcement. |
+| `pg_write_transaction_limit` | 0 | 4 | Zero disables the write transaction gate. |
+| `pg_control_transaction_limit` | 0 | 2 | Zero disables the control/lease transaction gate. |
+| `pg_payload_in_flight_limit_bytes` | 0 | 64MiB | Zero disables the logical payload byte budget. |
+| `pg_endpoint_routing_enabled` | false | true | Enables role-aware endpoint selection. |
+| `pg_runtime_failover_enabled` | false | true | Enables bounded primary-target retry only with suitable multi-endpoint routing. |
+| `pg_replica_read_routing_enabled` | false | false | Opt-in replica routing; does not establish global cross-mount freshness. |
+
+These are separate limits; disabling one does not disable the others or change
+PostgreSQL's authority over shared filesystem operations.
+
 ## Storage block geometry
 
 The default storage block size for **newly initialized** FOD filesystems is
@@ -78,14 +104,15 @@ feature; several limits require positive values.
 
 ## Other runtime settings
 
-The following `[fod]` settings are also accepted from the matching `FOD_*`
-environment variable. Their environment/INI precedence follows
-`env_first_than_ini` above.
+The following `[fod]` settings also accept environment overrides. Normally the
+name is `FOD_` followed by the uppercase INI key. An important exception is
+`force_read_only`, which uses `FOD_RUST_FUSE_READONLY`. Their environment/INI
+precedence follows `env_first_than_ini` above.
 
 | Setting | Meaning |
 | --- | --- |
 | `role` | `auto`, `primary`, or `replica`; selects the mount role and whether writes are permitted. Endpoint role checks still apply. |
-| `force_read_only` | Forces a read-only mount. It does not make an unsafe PostgreSQL endpoint safe for writes; `role` and endpoint validation remain authoritative. |
+| `force_read_only` | Forces a read-only mount (environment: `FOD_RUST_FUSE_READONLY`; fallback and example: `false`). It does not make an unsafe PostgreSQL endpoint safe for writes; `role` and endpoint validation remain authoritative. |
 | `selinux`, `acl`, `selinux_context`, `selinux_fscontext`, `selinux_defcontext`, `selinux_rootcontext` | Enable SELinux/ACL behavior or provide optional SELinux mount-context values. Context values are omitted by default so host policy applies. |
 | `atime_policy`, `default_permissions`, `lazytime`, `sync`, `dirsync` | Control the corresponding Linux mount/VFS semantics. `atime_policy` accepts `default`, `noatime`, `nodiratime`, `relatime`, or `strictatime`; the remaining values are booleans. |
 | `log_level` | Minimum runtime log level: `off`, `error`, `warn`, `info`, `debug`, or `trace`. File destination is configured separately under `[logging]`. |
@@ -96,7 +123,7 @@ environment variable. Their environment/INI precedence follows
 | `persist_block_transport` | Selects block persistence transport: `copy_binary_staging` (default), `binary_bytea`, or compatibility mode `legacy_hex`. |
 | `data_object_swap_cleanup` | Controls cleanup after a full-overwrite object swap. `immediate` deletes old rows in the write transaction; `deferred` leaves them for the explicit object-GC maintenance path. |
 | `synchronous_commit` | PostgreSQL transaction durability setting (`on`, `off`, `local`, `remote_write`, or `remote_apply`; boolean spellings are also accepted). Disabling/weakening it changes crash-durability guarantees. |
-| `max_fs_size_bytes` | Optional per-filesystem payload quota and reported capacity ceiling. `0` disables the quota. The canonical filesystem value is initialized by `mkfs.fod`; see the storage and quota descriptions in [the architecture guide](architecture.md). |
+| `max_fs_size_bytes` | Optional per-filesystem payload quota and reported capacity ceiling. `0` disables the quota. The canonical filesystem value is initialized by `mkfs.fod`; see [storage block geometry](#storage-block-geometry). This is not a physical PostgreSQL disk-usage limit. |
 | `pg_visible_path` | Optional path PostgreSQL uses for the filesystem-capacity check. If omitted, FOD discovers the server data directory and checks its filesystem. |
 | `copy_dedupe_enabled`, `copy_dedupe_min_blocks`, `copy_dedupe_max_blocks`, `copy_dedupe_crc_table` | Control changed-block skipping for `copy_file_range`. The feature is off by default. The minimum is a block-count gate (`0` behaves as one block); maximum `0` removes the upper cap. The optional CRC table is stored in PostgreSQL and populated on demand. With `copy_dedupe_crc_table=false` (default), FOD skips per-block CRC calculation and storage; CRC is not required for file-data integrity. |
 | `lock_backend` | Selects `memory` or `postgres_lease`. PostgreSQL leases provide shared cross-host lock state; memory mode is process-local. |
@@ -134,7 +161,8 @@ sets this to `8`; if the key is omitted, the runtime fallback is `1`.
 
 Environment override: `FOD_FUSE_CLONE_FD`.
 
-Boolean `fuser::Config::clone_fd` control. The example INI sets it to `false`.
+Boolean `fuser::Config::clone_fd` control. Both the fallback and example INI
+are `false`. It is effective only with more than one FUSE event thread.
 Enable it only after validating the behavior and performance on the target
 kernel and FUSE stack.
 
@@ -143,14 +171,16 @@ kernel and FUSE stack.
 Environment override: `FOD_TASK_READ_ACTIVE_LIMIT`.
 
 Non-negative process-local logical read admission limit. `0` disables
-enforcement while retaining observability. Current recommended value: `0`.
+enforcement while retaining observability. Both the fallback and example
+INI use `0`.
 
 ### `task_write_active_limit`
 
 Environment override: `FOD_TASK_WRITE_ACTIVE_LIMIT`.
 
 Non-negative process-local logical write/copy admission limit. `0` disables
-enforcement. The example INI uses `4` with eight FUSE event threads.
+enforcement. The fallback is `0`; the example INI uses `4` with eight FUSE
+event threads.
 
 The effective positive write concurrency cannot exceed the smaller of event
 threads and the admission limit.
@@ -213,28 +243,32 @@ The example INI keeps it `false`.
 
 ### `entry_timeout_seconds`
 
-Environment override: `FOD_ENTRY_TIMEOUT_SECONDS`. Optional non-negative FUSE
-entry-cache timeout. FOD sends it in entry/create replies; it is not a kernel or
-libfuse mount option. If unset, the runtime metadata-cache timeout is used.
-Commented in the example INI so the runtime fallback remains in effect.
+Environment override: `FOD_ENTRY_TIMEOUT_SECONDS`. The startup configuration
+accepts a finite non-negative value, but FOD 3.4.676 forces the effective FUSE
+entry-cache TTL to zero. A positive configured value does not enable kernel
+positive-dentry caching in this release. This prevents a cached pathname from
+hiding a remote rename, unlink or replacement. Leave the key commented out or
+set it to zero.
 
 ### `attr_timeout_seconds`
 
 Environment override: `FOD_ATTR_TIMEOUT_SECONDS`. Optional non-negative FUSE
 attribute-cache timeout, sent separately from entry TTLs in entry, create and
 getattr replies. If unset, the runtime metadata-cache timeout is used. Kept
-commented by default. Writable mounts always send an effective attribute TTL
-of zero, regardless of this setting: Linux selects `O_APPEND` offsets from
-the cached inode size before sending a FUSE write, so a positive TTL could
-overwrite data appended through another mount. Read-only mounts retain the
-configured attribute TTL. The effective value appears in the startup log.
+commented by default. Writable mounts and strict direct-I/O mounts always send
+an effective attribute TTL of zero, regardless of this setting. On writable
+mounts, Linux can otherwise select an `O_APPEND` offset from a stale inode size.
+Strict direct-I/O also requires fresh attributes. Non-strict read-only mounts
+retain the configured attribute TTL. The effective value appears in the startup
+log.
 
 ### `negative_timeout_seconds`
 
-Environment override: `FOD_NEGATIVE_TIMEOUT_SECONDS`. Optional non-negative
-negative-lookup timeout. A positive value lets the kernel cache missing names
-from `lookup` replies; zero keeps the uncached `ENOENT` reply. Kept commented
-by default.
+Environment override: `FOD_NEGATIVE_TIMEOUT_SECONDS`. The startup configuration
+accepts a finite non-negative value, but FOD 3.4.676 forces the effective
+negative-entry TTL to zero. A positive configured value does not enable negative
+lookup caching: a cached `ENOENT` could otherwise hide a file created on another
+mount. Leave the key commented out or set it to zero.
 
 ## Whole-file copy prerequisites
 
@@ -283,7 +317,8 @@ process-local controls propagated to `FOD_PG_WRITE_TRANSACTION_LIMIT` and
 - write and control/lease lanes are independent.
 - these controls do not replace `pool_max_connections`.
 
-The example INI values are `4` for write and `2` for control/lease.
+Both program fallbacks are `0`. The example INI values are `4` for write and
+`2` for control/lease.
 
 ## PostgreSQL payload byte budget
 
@@ -299,12 +334,14 @@ other FOD size settings, for example `64MiB`.
 - a request larger than the limit may run only as the sole reserved payload;
 - transaction limits and connection-pool limits remain independent.
 
-The base configuration uses `64MiB`.
+The program fallback is `0`; the example INI uses `64MiB`. This is a logical
+admission budget, not a hard limit on the process's total memory consumption.
 
 ## PostgreSQL endpoint startup routing
 
 `pg_endpoint_routing_enabled` is propagated to
-`FOD_PG_ENDPOINT_ROUTING_ENABLED`. The example INI enables it, while legacy
+`FOD_PG_ENDPOINT_ROUTING_ENABLED`. The fallback is `false`; the example INI
+enables it, while legacy
 single-node `host` + `port` keeps existing single-DSN behavior. Enabling
 endpoint routing also selects the `pg_lanes` startup path even when dedicated
 pool lanes are disabled; in that case the selected endpoint is used by the
@@ -324,7 +361,9 @@ For multi-endpoint configuration:
 ## PostgreSQL runtime primary failover
 
 `pg_runtime_failover_enabled` is propagated to
-`FOD_PG_RUNTIME_FAILOVER_ENABLED`.
+`FOD_PG_RUNTIME_FAILOVER_ENABLED`. The fallback is `false`; the example INI
+sets it to `true`. Enabling this setting alone does not promote a standby,
+provide cluster fencing or restore lost FUSE file descriptors.
 
 When enabled together with multi-endpoint routing on a writable mount:
 - the selected primary is target generation 1;
