@@ -1,42 +1,53 @@
-# FOD — dokumentacja użytkownika
+# FOD — user documentation
 
-FOD (Filesystem On DataBaseEngine) udostępnia system plików przez Linux FUSE,
-a jego trwałe metadane i zawartość przechowuje w PostgreSQL. To repozytorium
-zawiera publiczną dokumentację użytkową; kod projektu i dokumentacja
-inżynierska pozostają w oddzielnym, prywatnym repozytorium.
+FOD (Filesystem On DataBaseEngine) exposes a filesystem through Linux FUSE and
+stores persistent metadata and file contents in PostgreSQL. This repository is
+the public user-documentation project. The FOD source and internal engineering
+material remain in a separate private repository.
 
-## Zacznij tutaj
+## Start here
 
-- [Jak działa FOD](docs/architecture.md) — architektura, przepływ danych i
-  granice działania systemu.
-- [Docker i obrazy GHCR](docs/docker-ghcr.md) — pełna konfiguracja hosta,
-  uruchomienie PostgreSQL i klienta FOD, sam primary albo primary ze standby.
-- [Konfiguracja](docs/configuration.md) — sekcje INI, priorytet źródeł i opis
-  parametrów.
-- [Przykładowy plik INI](examples/fod_config.example.ini) — szablon bez
-  rzeczywistych haseł.
+- [Architecture](docs/architecture.md) — components, data flow and operating
+  boundaries.
+- [Docker and GHCR](docs/docker-ghcr.md) — host setup, FOD and PostgreSQL
+  containers, and single-primary or primary/standby examples.
+- [Runtime configuration](docs/configuration.md) — INI sections, precedence,
+  defaults and setting descriptions.
+- [Example configuration](examples/fod_config.example.ini) — a shareable INI
+  template with placeholder credentials.
 
-Dokumentacja opisuje bieżący kontrakt użytkowy. Wartości domyślne mogą się
-zmienić między wydaniami; po aktualizacji sprawdź wersję i przykład INI
-dołączone do danego wydania. Ten zestaw jest sprawdzony z konfiguracją źródeł
-FOD 3.4.657 (2026-12-06). Instrukcja GHCR wskazuje osobno najnowszy wtedy
-opublikowany tag obrazu klienta, który może być starszy od źródeł.
+## Documentation applicability
 
-## Zakres repozytorium
+The configuration and architecture guidance was checked against FOD source
+version **3.4.670** on **2026-12-07**. The latest exact FOD client image
+verified in GHCR for this update is **3.4.659**; image tags are listed
+separately because source changes may be newer than published images. The
+examples use PostgreSQL image `ghcr.io/stachwk/postgres-18-fod-32k:18.7`.
+Check the image tags before deployment and pin exact tags for repeatable
+installations.
 
-Znajdują się tu opisy architektury, konfiguracji i użycia. Nie publikujemy tu
-źródeł, dzienników testów, nazw prywatnych hostów ani wewnętrznych planów i
-audytów.
+Default values and supported behavior may change between FOD releases. When
+upgrading, review the configuration example shipped for the target release.
 
-FOD jest udostępniany na warunkach BSL 1.1. Użycie niekomercyjne jest
-dozwolone; użycie komercyjne wymaga osobnej pisemnej umowy z posiadaczem praw.
-Ta dokumentacja nie przyznaje dodatkowych praw do kodu. Kod i pełny tekst
-licencji nie znajdują się w tym publicznym repozytorium.
+## Scope and license
 
-## Aktualizacja dokumentacji
+This repository contains public architecture, configuration and deployment
+guidance. It does not publish source code, internal plans, test journals,
+private host details or raw benchmark reports.
 
-Publiczne strony utrzymujemy równolegle ze zmianami konfiguracji i zachowania
-FOD. Przy zmianie ustawień aktualizujemy opis, przykład INI i tabelę
-parametrów w tym samym cyklu. Parametry bez odpowiednika w publicznym
-kontrakcie — np. przełączniki testowe i diagnostyczne — nie trafiają do
-przykładowego pliku.
+FOD is provided under BSL 1.1. Non-commercial use is allowed; commercial use
+requires a separate written agreement with the rights holder. This public
+documentation does not grant additional rights to the software. The source and
+full license text are not part of this documentation repository.
+
+The primary documentation language is English. Polish translations are
+available as [`README.pl.md`](README.pl.md) and pages ending in `.pl.md` under
+[`docs/`](docs/).
+
+## Keeping documentation current
+
+Public guidance is maintained alongside changes to FOD configuration and
+user-visible behavior. When settings change, update their descriptions and
+the example INI in the same work cycle. Test-only and diagnostic controls that
+are not part of the user-facing contract are intentionally omitted from the
+shareable example.

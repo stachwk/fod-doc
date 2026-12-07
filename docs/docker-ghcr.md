@@ -1,81 +1,67 @@
-# Instalacja FOD z obrazów Docker w GHCR
+# FOD with Docker images from GHCR
 
-Ten przewodnik uruchamia PostgreSQL i klienta FOD z publicznych obrazów GitHub
-Container Registry. Obraz klienta FOD nie zawiera serwera PostgreSQL. Przykłady
-oddzielają więc serwer bazy od kontenera FUSE.
+This guide covers the public FOD client and PostgreSQL images, host FUSE
+requirements, and the supplied Compose examples. The FOD client image does not
+include PostgreSQL; run the database and FUSE client as separate services.
 
-## Obrazy i wersje
+## Verified image versions
 
-Na dzień 2026-12-06 zweryfikowane publiczne tagi to:
+Checked against FOD source version **3.4.670** on **2026-12-07**. The latest
+exact FOD client image verified in GHCR for this update is **3.4.659**. The
+examples use PostgreSQL image `ghcr.io/stachwk/postgres-18-fod-32k:18.7`.
 
 ```text
 ghcr.io/stachwk/fod-client:3.4.659
 ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
-Tag `3.4.659` jest zweryfikowanym dokładnym wydaniem klienta. Zawiera kod FOD
-3.4.659 oraz libfuse 3.18.3. Do powtarzalnych wdrożeń przypnij dokładny tag.
-Tag `fod-client:3.4` jest zmiennym aliasem serii i może wskazywać nowsze
-wydanie.
-
-Obraz `3.4.659` zawiera poprawkę hang guarda: sondy `statfs` działają również,
-gdy kontener nie widzi hostowego `fusectl`. Nie traktuj samego aliasu serii
-ani lokalnej wersji źródeł jako dowodu wersji już uruchomionego kontenera;
-sprawdź wersję procesu FOD po starcie.
-
-Oba pakiety są publiczne, więc zwykłe pobranie nie wymaga `docker login`:
+Use exact image tags for repeatable deployments. The `3.4` client tag is a
+moving alias. A FOD source version does not prove that a matching image has
+been published; verify new tags in GHCR. The PostgreSQL image uses
+`BLCKSZ=32KiB`. This is PostgreSQL's page size, independent of FOD's storage
+block size. Do not substitute the stock `postgres:18` image when 32 KiB pages
+are required.
 
 ```bash
 docker pull ghcr.io/stachwk/fod-client:3.4.659
 docker pull ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
-Jeśli pakiet w przyszłości będzie wymagał uwierzytelnienia, zaloguj się do
-`ghcr.io` tokenem GitHub z prawem odczytu pakietów. Nie umieszczaj tokenu w
-Compose ani w pliku INI.
+The packages are public and normally do not require `docker login`. If GHCR
+requires authentication, use a GitHub token with package-read access; never
+put it in Compose or an INI file.
 
-Obraz PostgreSQL zawiera serwer skompilowany z `BLCKSZ=32KiB`. To rozmiar
-strony PostgreSQL, niezależny od bloku FOD. Nie zastępuj go standardowym
-`postgres:18`, który używa domyślnego bloku 8 KiB.
+## libfuse and host requirements
 
-## Libfuse w kontenerze FOD
+The client image contains FOD linked with libfuse3 3.18.3 and the matching
+`fusermount3`. The host supplies Linux's FUSE kernel interface, `/dev/fuse`,
+and mount propagation. Host libfuse is not used by this container setup. Do
+not mount host libfuse into the container or set a host `LD_LIBRARY_PATH` or
+`PKG_CONFIG_PATH` for FOD; do not install a host SUID helper for the container.
 
-Używaj klienta `ghcr.io/stachwk/fod-client`; to on dostarcza warstwę FUSE FOD.
-Obraz buduje libfuse 3.18.3 z przypiętego archiwum upstream. `fod-rust-fuse`
-jest skompilowany z tą wersją, a obraz zawiera też zgodny `fusermount3`.
+Use a 64-bit Linux host with kernel 6.17.0 or newer, rootful Docker Engine,
+Compose v2, `/dev/fuse`, and permission to grant the FOD container `SYS_ADMIN`.
+Rootless Docker is not covered. The mountpoint must have `rshared`
+propagation. The Compose examples use `apparmor=unconfined` because some host
+profiles block FUSE; prefer a narrower host profile if it provides the required
+access.
 
-Host nie musi instalować ani aktualizować `libfuse3`. Nie podmieniaj systemowej
-biblioteki hosta, nie montuj jej do kontenera jako volume i nie ustawiaj dla
-FOD hostowego `LD_LIBRARY_PATH` ani `PKG_CONFIG_PATH`. Nie należy też
-instalować hostowego helpera SUID dla tego wdrożenia. Host dostarcza kernel
-FUSE, `/dev/fuse` i obsługę propagacji mountów; helper i biblioteka FOD
-pochodzą z obrazu.
+```bash
+uname -r
+test -c /dev/fuse && echo '/dev/fuse is available'
+docker version
+docker compose version
+```
 
-Wymagania hosta to 64-bitowy Linux 6.17.0 lub nowszy, rootful Docker Engine z
-Compose v2, `/dev/fuse` oraz możliwość przyznania kontenerowi `SYS_ADMIN`.
-Przykłady zakładają rootful Docker; wariant rootless nie jest tu opisany.
-Mountpoint hosta musi mieć propagację `rshared`. AppArmor jest kontrolowany
-przez hosta; jeśli profil Dockera blokuje FUSE, zastosuj własny profil
-dopuszczający FUSE albo — jeśli polityka hosta na to pozwala — dodaj
-`apparmor=unconfined` do `security_opt` usługi FOD.
+## Complete Ubuntu host setup
 
-## Kompletny host Docker (Ubuntu z systemd)
-
-Poniższy wariant przygotowuje jedną maszynę Linux, która uruchamia FOD i
-PostgreSQL z Compose po każdym starcie. Dla innej dystrybucji zainstaluj
-Docker Engine z repozytorium dostawcy systemu lub według [oficjalnego
-przewodnika Dockera](https://docs.docker.com/engine/install/), a polecenia
-systemd dostosuj do jej ścieżek. FOD wymaga jądra Linux 6.17.0 lub nowszego;
-wersję Dockera sprawdzisz przez `docker compose version`.
-
-Na Ubuntu zainstaluj Docker Engine z oficjalnego repozytorium zgodnie z
-[instrukcją Dockera dla Ubuntu](https://docs.docker.com/engine/install/ubuntu/).
-Poniższy zestaw poleceń konfiguruje to repozytorium i instaluje Engine, CLI,
-containerd, Buildx oraz Compose v2:
+Install Docker Engine and Compose v2 from Docker's official Ubuntu repository.
+For other distributions, use the vendor's installation instructions and
+adjust the systemd paths below.
 
 ```bash
 sudo apt update
-sudo apt install ca-certificates curl git
+sudo apt install ca-certificates curl
 sudo install -m 0755 -d /etc/apt/keyrings
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
   -o /etc/apt/keyrings/docker.asc
@@ -91,27 +77,13 @@ EOF
 sudo apt update
 sudo apt install docker-ce docker-ce-cli containerd.io \
   docker-buildx-plugin docker-compose-plugin
-```
-
-Instrukcja upstream zawiera też kroki sprawdzające i listę pakietów, które
-mogą kolidować ze starszą instalacją. Po instalacji uruchom usługę i sprawdź
-wymagane elementy:
-
-```bash
 sudo systemctl enable --now docker
-uname -r
-test -c /dev/fuse && echo '/dev/fuse dostępne'
-docker version
-docker compose version
 ```
 
-Uruchamiaj polecenia Docker przez `sudo`, albo dodaj zaufane konto do grupy
-`docker` i zaloguj się ponownie. Członkostwo w tej grupie daje uprawnienia
-równoważne rootowi.
+Run Docker with `sudo`, or add a trusted account to the `docker` group and
+sign in again. That group grants root-equivalent access.
 
-Skopiuj katalog `examples/docker-single` lub `examples/docker-replicated` na
-host, np. do `/opt/fod`. Utwórz katalog danych mounta jako osobny, pusty
-punkt montowania i ustaw propagację `rshared`:
+Clone this documentation repository and copy one deployment example:
 
 ```bash
 sudo git clone https://github.com/stachwk/fod-doc.git /opt/fod-doc
@@ -123,26 +95,35 @@ sudo chown -R root:root /opt/fod
 sudo chmod 0600 /opt/fod/.env /opt/fod/fod.ini
 sudoedit /opt/fod/.env
 sudoedit /opt/fod/fod.ini
+```
+
+For a primary and standby, copy from `examples/docker-replicated` instead.
+Set unique random values for `POSTGRES_PASSWORD`,
+`FOD_SCHEMA_ADMIN_PASSWORD`, and, for replication,
+`FOD_REPLICATION_PASSWORD` (for example, `openssl rand -hex 32`). Keep `.env`
+and `fod.ini` private. The database and user in the INI must match
+`POSTGRES_DB` and `POSTGRES_USER` in `.env`.
+
+Create an empty persistent mountpoint and enable shared propagation:
+
+```bash
 sudo install -d -o root -g root -m 0755 /srv/fod/mount
 sudo mount --bind /srv/fod/mount /srv/fod/mount
 sudo mount --make-rshared /srv/fod/mount
 findmnt -T /srv/fod/mount -o TARGET,PROPAGATION
 ```
 
-Polecenie `git clone` wymaga, aby `/opt/fod-doc` jeszcze nie istniało. W `.env`
-ustaw unikalne, długie wartości `POSTGRES_PASSWORD` i
-`FOD_SCHEMA_ADMIN_PASSWORD`; można je wygenerować np. przez
-`openssl rand -hex 32`. `fod.ini` powinien wskazywać tę samą bazę i konto co
-`POSTGRES_DB` i `POSTGRES_USER` z `.env`. Dla wariantu z repliką skopiuj pliki
-z `examples/docker-replicated` zamiast `docker-single` oraz ustaw dodatkowe
-`FOD_REPLICATION_USER` i `FOD_REPLICATION_PASSWORD` z tego `.env.example`.
+The Compose file bind-mounts this path as `rshared`. Set `FOD_MOUNT_DIR` in
+`.env` to use another path. The directory must be empty before FOD mounts it.
 
-Aby zachować propagację po restarcie, utwórz
-`/etc/systemd/system/fod-mount-propagation.service`:
+### Start Compose automatically after reboot
+
+Create `/etc/systemd/system/fod-mount-propagation.service` so Docker and the
+host bind mount are ready before Compose:
 
 ```ini
 [Unit]
-Description=Przygotowanie propagacji mounta dla FOD
+Description=Prepare the FOD mount propagation
 Requires=docker.service
 After=docker.service
 Before=fod-compose.service
@@ -158,8 +139,7 @@ ExecStart=/usr/bin/mount --make-rshared /srv/fod/mount
 WantedBy=multi-user.target
 ```
 
-Utwórz plik `/etc/systemd/system/fod-compose.service`, który uruchomi stos po
-przygotowaniu hostowego mountpointu:
+Create `/etc/systemd/system/fod-compose.service`:
 
 ```ini
 [Unit]
@@ -179,11 +159,8 @@ TimeoutStartSec=0
 WantedBy=multi-user.target
 ```
 
-Zależność `fod-mount-propagation.service` ustawia kolejność: najpierw Docker,
-potem bind mount z `rshared`, a następnie kontenery.
-
-Przed włączeniem `fod-compose.service` wykonaj jednorazową inicjalizację
-schematu zgodnie z wariantem poniżej. Dla przykładu single-primary:
+Initialize the schema once before enabling the full Compose service. For a
+single primary:
 
 ```bash
 sudo systemctl enable --now fod-mount-propagation.service
@@ -196,131 +173,50 @@ sudo systemctl enable --now fod-compose.service
 sudo systemctl status fod-compose.service
 ```
 
-W wariancie z repliką najpierw uruchom `primary` i `replica1`, a potem
-wykonaj `fod-init`, zgodnie z instrukcją wariantu B. Usługa systemd nie
-inicjalizuje ani nie usuwa danych FOD. `ExecStop` zatrzymuje kontenery przez
-Compose, pozostawiając wolumeny PostgreSQL.
+For the replicated example, start `primary` and `replica1` before `fod-init`.
+The systemd service does not initialize or delete FOD data; `docker compose
+down` preserves named PostgreSQL volumes.
 
-Nie jest potrzebna specjalna konfiguracja `/etc/docker/daemon.json` ani
-hostowa instalacja `libfuse3`. Nie włączaj trybu rootless dla tego wdrożenia.
-Hostowe jądro, `/dev/fuse`, `SYS_ADMIN`, propagacja mounta i polityka
-AppArmor muszą być poprawnie skonfigurowane; biblioteka libfuse3 i
-`fusermount3` używane przez FOD znajdują się w obrazie klienta.
+## Single PostgreSQL primary
 
-## Diagnostyka FUSE w Dockerze
-
-Weryfikacja `fod-container-preflight --runtime` może wypisać ostrzeżenie, że
-propagacja w kontenerze ma wartość `shared shared`. W teście na hoście
-`lt7300` ten komunikat wystąpił mimo bind mounta Compose ustawionego jako
-`rshared`; FUSE był widoczny na hoście i operacje plikowe działały. Sprawdź
-rzeczywisty mount po stronie hosta przez `findmnt -T /srv/fod/mount` i
-potwierdź, że wiersz FUSE ma propagację `shared`.
-
-Gdy kontener nie widzi `fusectl`, może pojawić się komunikat:
-
-```text
-FOD FUSE hang guard cannot resolve fusectl connection for /mnt/fod;
-fusectl abort and waiting diagnostics are unavailable; a timed-out statfs probe will terminate the FUSE frontend
-```
-
-W FOD 3.4.659 i nowszych brak widocznego `fusectl` nie wyłącza sond `statfs`.
-Jeżeli sonda przekroczy skonfigurowany timeout, `fod-bootstrap` zakończy proces
-frontendu i odłączy zawieszony mount. Bez identyfikatora połączenia nie może
-jednak wysłać abortu przez `fusectl` ani podać liczby oczekujących żądań. Przy
-ustawionej polityce restartu Docker może uruchomić kontener ponownie. Nie
-montuj całego hostowego `/sys/fs/fuse/connections` z prawem zapisu, aby
-udostępnić kontenerowi dostęp do `fusectl`; taki dostęp obejmowałby również
-inne połączenia FUSE hosta. Sam test `fod-container-preflight --runtime` nie
-symuluje zawieszonego `statfs` i nie potwierdza działania ścieżki timeoutu.
-
-## Przykładowe pliki
-
-Repozytorium zawiera gotowe przykłady:
-
-- [`examples/docker-single/`](../examples/docker-single/) — jeden PostgreSQL
-  primary, bez replik;
-- [`examples/docker-replicated/`](../examples/docker-replicated/) — jeden
-  primary i jeden fizyczny standby PostgreSQL.
-
-Przykłady używają lokalnego pliku `.env` do sekretów. Skopiuj `.env.example`,
-ustaw własne, długie hasła i ogranicz dostęp do pliku:
+The complete example is [`examples/docker-single/`](../examples/docker-single/).
+From that directory, prepare local files and replace all placeholder
+passwords:
 
 ```bash
-cp .env.example .env
-chmod 600 .env
-```
-
-Plik `.env` i `fod.ini` zawierają sekrety lub dane dostępowe. Nie dodawaj ich
-do repozytorium ani kopii publicznych. W przykładach Compose opublikowany port
-PostgreSQL jest związany z `127.0.0.1`; nie udostępniaj go na wszystkich
-interfejsach bez świadomej konfiguracji firewalla i TLS.
-
-## Wariant A: sam primary
-
-W katalogu `examples/docker-single` przygotuj konfigurację:
-
-```bash
-cd examples/docker-single
 cp .env.example .env
 chmod 600 .env
 cp fod.ini.example fod.ini
 chmod 600 fod.ini
-```
-
-Ustaw hasła w `.env`. W `fod.ini` wpisz tę samą nazwę bazy i użytkownika co w
-`.env`; hasło połączenia Compose przekazuje jako `FOD_PG_PASSWORD`.
-
-Przygotuj pusty, stały punkt montowania FOD. Przykład używa `/srv/fod/mount`:
-
-```bash
-sudo mkdir -p /srv/fod/mount
-sudo mount --bind /srv/fod/mount /srv/fod/mount
-sudo mount --make-rshared /srv/fod/mount
-findmnt -T /srv/fod/mount -o TARGET,PROPAGATION
-```
-
-Katalog musi być pusty; startujący kontener FOD zabezpiecza go jako root-owned
-underlay przed utworzeniem mounta. Zmień `FOD_MOUNT_DIR` w `.env`, jeśli
-używasz innej ścieżki.
-
-Przykładowy `fod.ini` ustawia `allow_other = false`. Przy rootful Docker mount
-wykonuje proces root w kontenerze, więc zwykli użytkownicy hosta nie uzyskają
-dostępu. Dla dostępu wielu kont ustaw `allow_other = true` w `[fod]` i
-skonfiguruj właścicieli oraz prawa plików; ta opcja pozwala innym użytkownikom
-wejść przez mount, ale sama nie nadaje praw do danych.
-
-Uruchom bazę, zainicjalizuj schemat FOD jednorazowym kontenerem i uruchom
-mount:
-
-```bash
 docker compose up -d primary
 docker compose --profile init run --rm fod-init
 docker compose up -d fod
 docker compose ps
-```
-
-`fod-init` wykonuje `mkfs.fod init` z rozmiarem bloku FOD `32768` bajtów.
-Jest to osobny wymiar niż 32 KiB `BLCKSZ` serwera PostgreSQL. Po starcie
-sprawdź log i ścieżkę montowania:
-
-```bash
 docker compose logs --tail=100 fod
 findmnt -T /srv/fod/mount
 ```
 
-Test zapisu wykonuj dopiero, gdy mount jest widoczny:
+The example publishes PostgreSQL on `127.0.0.1:55441`. Do not expose it on
+all host interfaces without a deliberate firewall and TLS configuration.
+`fod-init` initializes FOD with 32,768-byte storage blocks; this is separate
+from PostgreSQL's 32 KiB `BLCKSZ`. Verify the mount before using it:
 
 ```bash
 printf 'FOD is ready\n' | sudo tee /srv/fod/mount/hello.txt
 sudo cat /srv/fod/mount/hello.txt
 ```
 
-## Wariant B: primary i standby PostgreSQL
+The example has `allow_other=false`. With rootful Docker, host users do not
+automatically gain access. Set `allow_other=true` and configure file
+permissions only when access by other host users is intended; this option
+does not grant file permissions by itself.
 
-W katalogu `examples/docker-replicated` przygotuj `.env`, `fod.ini` i pusty
-mountpoint tak jak w wariancie A. Ten przykład ma jedną replikę `replica1`;
-uruchomienie dodatkowej wymaga osobnego slotu replikacji, wolumenu i usługi
-standby.
+## PostgreSQL primary and standby
+
+The complete example is
+[`examples/docker-replicated/`](../examples/docker-replicated/). It runs one
+primary and one physical standby; each additional standby needs its own slot,
+volume and service.
 
 ```bash
 cd examples/docker-replicated
@@ -328,32 +224,25 @@ cp .env.example .env
 chmod 600 .env
 cp fod.ini.example fod.ini
 chmod 600 fod.ini
-```
-
-Uruchom primary i poczekaj na jego healthcheck. Następnie uruchom standby,
-który wykonuje `pg_basebackup` i dołącza do strumieniowej replikacji:
-
-```bash
 docker compose up -d primary
 docker compose up -d replica1
 docker compose ps
 ```
 
-Potwierdź stan repliki i rozmiar stron PostgreSQL po obu stronach:
+The standby runs `pg_basebackup` and joins streaming replication. Check role,
+replication state and PostgreSQL page size on each server:
 
 ```bash
 docker compose exec primary psql -U foduser -d foddbname \
   -c "SELECT application_name, state FROM pg_stat_replication"
-docker compose exec primary psql -U foduser -d foddbname \
-  -c "SHOW block_size"
+docker compose exec primary psql -U foduser -d foddbname -c "SHOW block_size"
 docker compose exec replica1 psql -U foduser -d foddbname \
   -c "SELECT pg_is_in_recovery()"
-docker compose exec replica1 psql -U foduser -d foddbname \
-  -c "SHOW block_size"
+docker compose exec replica1 psql -U foduser -d foddbname -c "SHOW block_size"
 ```
 
-Oczekuj `state = streaming`, `pg_is_in_recovery() = true` i `block_size =
-32768`. Dopiero wtedy zainicjalizuj schemat i uruchom klienta FOD:
+Expect `state = streaming`, `pg_is_in_recovery() = true`, and
+`block_size = 32768`. Then initialize FOD and start the mount:
 
 ```bash
 docker compose --profile init run --rm fod-init
@@ -362,24 +251,18 @@ docker compose logs --tail=100 fod
 findmnt -T /srv/fod/mount
 ```
 
-W `fod.ini.example` konfiguracja FOD wskazuje primary w `primary_hosts` oraz
-standby w `replica_hosts`. `pg_endpoint_routing_enabled=true` włącza
-rozpoznawanie ról endpointów. `pg_replica_read_routing_enabled=false` pozostaje
-wyłączone domyślnie: repliki są standby do odczytu administracyjnego i
-odtwarzania po awarii, ale ten przykład nie kieruje do nich odczytów FOD.
+The sample FOD INI lists `primary` under `primary_hosts` and `replica1` under
+`replica_hosts`. Endpoint routing is enabled; replica read routing remains
+disabled by default. FOD does not promote a new primary. This example is not
+automatic failover and does not protect against host loss when both database
+servers run on one machine. Failover needs a separately tested promotion and
+fencing mechanism, while FOD endpoints must preserve one logical write order.
 
-FOD nie wybiera ani nie promuje nowego primary. Wariant z repliką nie jest
-automatycznym failoverem ani zabezpieczeniem przed awarią hosta, jeśli primary
-i standby działają na tym samym komputerze. Failover wymaga zewnętrznego,
-przetestowanego mechanizmu promocji i fencing; endpointy FOD muszą nadal
-wskazywać jeden logiczny autorytet zapisów.
+## Run the FOD client on another host
 
-## FOD na innym hoście niż PostgreSQL
-
-Nazwy `primary` i `replica1` w przykładzie są nazwami DNS wewnątrz jednej
-sieci Compose. Nie są rozwiązywane przez klienta FOD uruchomionego na innym
-hoście. W takim wdrożeniu w `fod.ini` wpisz osiągalne nazwy DNS lub adresy i
-porty opublikowane na hostach bazodanowych, np.:
+Compose service names resolve only within that Compose network. A client on a
+different host must use reachable DNS names or addresses and the published
+database ports. For example:
 
 ```ini
 [database]
@@ -389,75 +272,60 @@ primary_hosts = pg-primary.example.net:55441
 replica_hosts = pg-replica1.example.net:55442
 ```
 
-Ogranicz dostęp do tych portów firewallem do hostów FOD i wymaganych hostów
-replikacji. Dla ruchu między hostami skonfiguruj TLS w `[database]` (`sslmode`,
-`sslrootcert` i opcjonalnie certyfikat klienta); nie wystawiaj PostgreSQL
-publicznie do Internetu. Zwykła sieć bridge Docker Compose nie łączy hostów.
+Restrict the ports with a firewall to FOD and replication hosts. Configure TLS
+in `[database]` with `sslmode`, `sslrootcert`, and optional client
+certificates. Do not expose PostgreSQL to the public Internet. Docker bridge
+networks do not connect separate physical hosts.
 
-## Zatrzymanie i trwałość danych
+## Check libfuse and troubleshoot mounts
 
-Zatrzymanie kontenerów zachowuje named volumes PostgreSQL:
-
-```bash
-docker compose down
-```
-
-Przy bind mountach `rshared` host może po usunięciu kontenera nadal pokazywać
-propagowane warstwy FUSE. Sprawdź punkt montowania:
-
-```bash
-findmnt -T /srv/fod/mount -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
-```
-
-Po zatrzymaniu całego Compose odmontuj wyłącznie warstwy FUSE z hosta. Poniższa
-komenda sprawdza typ najwyższej warstwy przed każdym `umount` i zatrzymuje się
-na bazowym bind mouncie ext4:
-
-```bash
-while fstype=$(findmnt -rn -T /srv/fod/mount -o FSTYPE 2>/dev/null | tail -n 1) &&
-  [[ "$fstype" == fuse || "$fstype" == fuse3 || "$fstype" == fuse.* ]]; do
-  sudo umount /srv/fod/mount
-done
-findmnt -T /srv/fod/mount -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
-```
-
-Bind mount ext4, utworzony wcześniej przez `mount --bind` i
-`mount --make-rshared`, jest wymagany do propagacji przy kolejnym uruchomieniu
-FOD; pozostaw go na hoście. Zarządzana procedura zatrzymania FOD usuwa
-nieaktywne warstwy FUSE i zachowuje ten bind mount. Usuń go osobno tylko wtedy,
-gdy świadomie wycofujesz całą hostową konfigurację propagacji i nie działa
-żaden kontener FOD.
-
-Nie dodawaj `-v`, chyba że świadomie chcesz usunąć wszystkie dane. `docker
-compose down -v` usuwa bazę primary i wszystkie wolumeny replik. Przed
-aktualizacją obrazu PostgreSQL lub FOD wykonaj i zweryfikuj kopię zapasową;
-aktualizacja schematu FOD jest oddzielną operacją od pobrania obrazu.
-
-## Weryfikacja libfuse w obrazie
-
-Sprawdź wersję statycznie dołączoną do binarki FOD oraz helpera dostępnego w
-tym samym obrazie:
+Check the client binary and helper inside the FOD image:
 
 ```bash
 docker run --rm ghcr.io/stachwk/fod-client:3.4.659 /bin/sh -c \
   '/usr/bin/fod-rust-fuse --version; fusermount3 --version'
 ```
 
-Wynik powinien pokazać `libfuse3: 3.18.3 (static)` i
-`fusermount3 version: 3.18.3`. Te polecenia uruchamiają się w kontenerze i nie
-odczytują ani nie zmieniają systemowej biblioteki hosta.
-
-Możesz sprawdzić wymagania kontenera przed montowaniem:
+Expected output includes `libfuse3: 3.18.3 (static)` and
+`fusermount3 version: 3.18.3`. This reads the image, not the host's system
+libfuse.
 
 ```bash
-docker run --rm \
-  --device /dev/fuse \
-  --cap-add SYS_ADMIN \
+docker run --rm --device /dev/fuse --cap-add SYS_ADMIN \
   --security-opt apparmor=unconfined \
-  ghcr.io/stachwk/fod-client:3.4.659 \
-  fod-container-preflight --runtime
+  ghcr.io/stachwk/fod-client:3.4.659 fod-container-preflight --runtime
 ```
 
-Ta kontrola sprawdza hostowe `/dev/fuse` i uprawnienia kontenera. Nie wymaga
-instalacji libfuse na hoście. Jeżeli sprawdzenie przejdzie, a montowanie nadal
-jest odrzucane, sprawdź wersję jądra i hostowy profil AppArmor.
+The preflight checks `/dev/fuse` visibility and container permissions. If
+mounting is denied, check the kernel, host mount propagation and AppArmor.
+With an `rshared` bind, a container preflight can report `shared shared`;
+inspect the host using `findmnt -T /srv/fod/mount` and verify the FUSE mount
+is visible there with `shared` propagation.
+
+If the container cannot see `fusectl`, the hang guard still probes `statfs`.
+When a probe times out, `fod-bootstrap` terminates the FUSE frontend and
+detaches the mount; Docker may restart the container according to its restart
+policy. Without a visible connection ID, FOD cannot abort through `fusectl` or
+report pending request counts. Do not mount the entire host
+`/sys/fs/fuse/connections` tree writable in the container; this would expose
+other host FUSE connections. The runtime preflight does not simulate a hung
+`statfs`.
+
+## Stop containers and retain PostgreSQL data
+
+`docker compose down` stops the services and preserves named volumes. Do not
+use `docker compose down -v` unless you intend to delete the primary and
+replica database data. Before upgrading images, make and verify a backup;
+pulling an image and upgrading the FOD schema are separate operations.
+
+The host can retain propagated FUSE layers after the container stops. Inspect
+the mount with:
+
+```bash
+findmnt -T /srv/fod/mount -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
+```
+
+Unmount only FUSE layers after all Compose services stop. Preserve the
+underlying ext4 bind mount and its `rshared` propagation for the next start.
+Remove that bind mount only when retiring the host configuration and no FOD
+container is running.

@@ -1,78 +1,75 @@
-# Jak działa FOD
+# FOD architecture
 
-## W skrócie
+## Overview
 
-FOD udostępnia katalogi i pliki jako system plików montowany w Linuksie.
-Aplikacje korzystają ze zwykłych operacji systemu plików, a Linux przekazuje
-żądania do procesu FOD przez FUSE. FOD zapisuje trwały stan w PostgreSQL.
+FOD exposes directories and files through a Linux filesystem mount. Applications
+use ordinary filesystem operations; Linux forwards requests through FUSE to
+the FOD process, which stores persistent state in PostgreSQL.
 
 ```text
-aplikacja
-   ↓ operacje plikowe
-Linux VFS i FUSE
-   ↓ żądania systemu plików
-proces FOD
-   ↓ transakcje i zapytania
+application
+    ↓ filesystem operations
+Linux VFS and FUSE
+    ↓ filesystem requests
+FOD process
+    ↓ transactions and queries
 PostgreSQL
 ```
 
-## Główne elementy
+## Components
 
-- **Linux VFS i FUSE** — udostępniają zamontowany system plików aplikacjom i
-  przekazują operacje do procesu FOD.
-- **Proces FOD** — obsługuje operacje na plikach, katalogach, atrybutach,
-  blokadach oraz odczycie i zapisie danych.
-- **PostgreSQL** — przechowuje metadane i zawartość plików, a także stan
-  potrzebny do koordynacji operacji między mountami.
-- **Narzędzia pomocnicze** — inicjalizują bazę i system plików, pokazują
-  konfigurację i stan, monitorują wdrożenie oraz opcjonalnie katalogują
-  zewnętrzne źródła plików.
+- **Linux VFS and FUSE** expose the mounted filesystem and deliver requests to
+  the FOD process.
+- **FOD** handles files, directories, attributes, locks, reads and writes.
+- **PostgreSQL** stores metadata, file contents and shared state used to
+  coordinate operations across mounts.
+- **Supporting tools** initialize the database and filesystem, inspect
+  configuration and health, monitor a deployment, and optionally index
+  external file sources.
 
-## Zapis i odczyt
+## Reads and writes
 
-Zapis przechodzi przez FUSE do FOD, a następnie do PostgreSQL. FOD może
-buforować dane i grupować bloki, aby ograniczyć liczbę operacji bazodanowych.
-Parametry buforowania, ich domyślne wartości i znaczenie wartości `0` opisuje
-[przewodnik konfiguracji](configuration.md#buffering-and-cache-settings).
+Writes pass from FUSE to FOD and then to PostgreSQL. FOD can buffer data and
+group blocks to reduce database operations. The [configuration guide](configuration.md#buffering-and-cache-settings)
+explains buffer and cache settings, their defaults, and what a value of `0`
+means for each setting.
 
-Odczyt również przechodzi przez FOD i PostgreSQL. W zależności od konfiguracji
-Linux, FUSE i FOD mogą buforować dane lub metadane. Ustawienia `fopen_direct_io`,
-FUSE writeback cache, read-ahead i cache TTL sterują różnymi warstwami; nie są
-one wzajemnymi zamiennikami.
+Reads also pass through FOD and PostgreSQL. Linux, FUSE and FOD can each cache
+data or metadata. `fopen_direct_io`, FUSE writeback cache, read-ahead and cache
+TTLs control different layers; they are not interchangeable.
 
-## Wiele hostów
+## Multiple hosts
 
-Kilka mountów może korzystać z tego samego systemu plików. PostgreSQL jest
-wspólnym autorytetem dla zmian przestrzeni nazw, stanu blokad i innych decyzji,
-których wynik musi być spójny między hostami. Pamięć procesu i lokalne cache
-mogą przyspieszać pracę pojedynczego mounta, ale nie powinny rozstrzygać
-konfliktów widocznych na innym hoście.
+Multiple mounts can use the same filesystem. PostgreSQL is the shared authority
+for namespace changes, lock state and other decisions that must be consistent
+across hosts. Process memory and local caches may speed up one mount, but must
+not determine the outcome of conflicts visible to another mount.
 
-Wdrożenie wymaga jednej logicznej kolejności zapisów w PostgreSQL. Można używać
-primary i standby, jeśli failover zachowuje jednego autorytatywnego primary.
-Niezależne, równoległe primary z późniejszym uzgadnianiem konfliktów nie jest
-odpowiednim modelem dla tego systemu plików.
+The deployment must expose one logical PostgreSQL write order. A primary and
+standby are compatible when failover preserves one authoritative primary.
+Independent writable primaries followed by conflict reconciliation are not a
+suitable filesystem consistency model.
 
-## Rozmiary, których nie należy mylić
+## Distinguish the different block and request sizes
 
-- **Blok FOD** — jednostka zapisu danych w formacie systemu plików. Domyślna
-  wartość dla nowo inicjalizowanych systemów plików to 32 KiB. Każdy istniejący
-  system zachowuje rozmiar zapisany przy inicjalizacji.
-- **Blok PostgreSQL** — rozmiar strony serwera PostgreSQL. Jest właściwością
-  konkretnego builda serwera, niezależną od rozmiaru bloku FOD.
-- **Maksymalny zapis FUSE** — limit rozmiaru pojedynczego żądania jądra; nie
-  zmienia formatu danych FOD.
-- **Bufor zapisu FOD** — liczba bloków grupowanych w operacji zapisu do
-  PostgreSQL; jego rozmiar w bajtach zależy od bloku danego systemu plików.
+- **FOD storage block** is the filesystem data unit. Newly initialized FOD
+  filesystems default to 32 KiB. Existing filesystems retain the size recorded
+  at initialization.
+- **PostgreSQL page** is the server's database page size. It is a property of
+  the PostgreSQL build and is independent of the FOD storage block.
+- **Maximum FUSE write** limits one kernel request; it does not change FOD's
+  on-disk data format.
+- **FOD write buffer** controls how many blocks are grouped into a PostgreSQL
+  write. Its byte size depends on the filesystem's stored block size.
 
-## Wymagania uruchomieniowe
+## Runtime requirements
 
-FOD wymaga Linuksa 6.17.0 lub nowszego, urządzenia `/dev/fuse` oraz narzędzia
-montującego `fusermount3`. Binarium FOD używa libfuse3 3.18.3; kontrolowany
-próg uruchomienia wynosi 3.18.2. PostgreSQL 9.5 jest technicznym minimum
-walidatora, a nie zaleceniem dla nowych wdrożeń. Wybierz wersję PostgreSQL
-przeznaczoną dla używanego wydania FOD.
+FOD requires Linux 6.17.0 or newer, `/dev/fuse`, and the `fusermount3` helper.
+The FOD binary is built with libfuse3 3.18.3; its fail-closed startup minimum is
+3.18.2. PostgreSQL 9.5 is a technical minimum used by compatibility validation,
+not a recommendation for new deployments. Select a PostgreSQL version supported
+by the FOD release you deploy.
 
-FOD nie deklaruje pełnej zgodności ze wszystkimi opcjami POSIX. Wymagania
-jądra, FUSE i zachowanie konkretnego wydania powinny być potwierdzone przed
-wdrożeniem na docelowej dystrybucji Linuksa.
+FOD does not claim complete compatibility with every POSIX option. Validate the
+target Linux distribution, kernel and FUSE stack before deployment. See the
+[Docker guide](docker-ghcr.md) for container-specific requirements.

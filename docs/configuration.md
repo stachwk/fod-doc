@@ -1,6 +1,10 @@
 # Runtime configuration
 
-This guide describes the user-facing settings for the current FOD release. The maintained, password-safe example is [`fod_config.example.ini`](../examples/fod_config.example.ini).
+This guide describes the user-facing settings checked against FOD source
+version **3.4.670** on **2026-12-07**. The exact client image verified in GHCR
+for this update is **3.4.659**; see the [Docker guide](docker-ghcr.md) for the
+published-image status. The maintained, password-safe example is
+[`fod_config.example.ini`](../examples/fod_config.example.ini).
 
 ## Precedence
 
@@ -81,6 +85,7 @@ environment variable. Their environment/INI precedence follows
 | `selinux`, `acl`, `selinux_context`, `selinux_fscontext`, `selinux_defcontext`, `selinux_rootcontext` | Enable SELinux/ACL behavior or provide optional SELinux mount-context values. Context values are omitted by default so host policy applies. |
 | `atime_policy`, `default_permissions`, `lazytime`, `sync`, `dirsync` | Control the corresponding Linux mount/VFS semantics. `atime_policy` accepts `default`, `noatime`, `nodiratime`, `relatime`, or `strictatime`; the remaining values are booleans. |
 | `log_level` | Minimum runtime log level: `off`, `error`, `warn`, `info`, `debug`, or `trace`. File destination is configured separately under `[logging]`. |
+| `profile` | Optional `[fod]` selector for a named `[fod.profile.<name>]` override section. `FOD_PROFILE` or the explicit bootstrap `--profile` option can select a profile; the CLI option has the highest priority. |
 | `use_fuse_context`, `use_rust_fuse` | Select FUSE request-context use and the Rust FUSE frontend. Keep `use_rust_fuse=true` for the supported production path. |
 | `pool_max_connections` | Maximum PostgreSQL connections in the configured pool; must be positive. |
 | `workers_read`, `workers_read_min_blocks`, `workers_write`, `workers_write_min_blocks` | Worker parallelism and the minimum block span at which the respective worker path is used. Zero workers/minimum is accepted by the runtime; tune together with FUSE and PostgreSQL admission limits. |
@@ -89,7 +94,7 @@ environment variable. Their environment/INI precedence follows
 | `synchronous_commit` | PostgreSQL transaction durability setting (`on`, `off`, `local`, `remote_write`, or `remote_apply`; boolean spellings are also accepted). Disabling/weakening it changes crash-durability guarantees. |
 | `max_fs_size_bytes` | Optional per-filesystem payload quota and reported capacity ceiling. `0` disables the quota. The canonical filesystem value is initialized by `mkfs.fod`; see the storage and quota descriptions in [the architecture guide](architecture.md). |
 | `pg_visible_path` | Optional path PostgreSQL uses for the filesystem-capacity check. If omitted, FOD discovers the server data directory and checks its filesystem. |
-| `copy_dedupe_enabled`, `copy_dedupe_min_blocks`, `copy_dedupe_max_blocks`, `copy_dedupe_crc_table` | Control changed-block skipping for `copy_file_range`. The feature is off by default. The minimum is a block-count gate (`0` behaves as one block); maximum `0` removes the upper cap. The optional CRC table is stored in PostgreSQL and populated on demand. |
+| `copy_dedupe_enabled`, `copy_dedupe_min_blocks`, `copy_dedupe_max_blocks`, `copy_dedupe_crc_table` | Control changed-block skipping for `copy_file_range`. The feature is off by default. The minimum is a block-count gate (`0` behaves as one block); maximum `0` removes the upper cap. The optional CRC table is stored in PostgreSQL and populated on demand. With `copy_dedupe_crc_table=false` (default), FOD skips per-block CRC calculation and storage; CRC is not required for file-data integrity. |
 | `lock_backend` | Selects `memory` or `postgres_lease`. PostgreSQL leases provide shared cross-host lock state; memory mode is process-local. |
 | `lock_lease_ttl_seconds`, `lock_heartbeat_interval_seconds`, `lock_poll_interval_seconds` | Lease expiry, refresh cadence and wait polling cadence. All must be positive; keep heartbeat comfortably shorter than the lease TTL. |
 
@@ -98,7 +103,9 @@ environment variable. Their environment/INI precedence follows
 are documented in the example INI and in the endpoint routing sections
 below. `[logging]` controls file logging with `enabled`,
 `directory`, and optional `filename`; `FOD_LOG_FILE` and `FOD_LOG_DIR` are
-overrides. These sections are not `[fod]` runtime values, but follow the same
+environment overrides for the file and directory. `FOD_PROFILE` selects a
+named profile when no higher-priority explicit CLI selection applies. These
+sections are not `[fod]` runtime values, but follow the same
 `env_first_than_ini` policy where a matching environment override exists.
 
 `[fod-indexer]` is read by `fod-indexer` and currently supports
