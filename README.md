@@ -40,7 +40,8 @@ a deployment model.
 | 3. Understand settings | [Runtime configuration](docs/configuration.md) · [Parameter reference](docs/parameters.md) |
 | 4. Prepare your INI | [Example configuration](examples/fod_config.example.ini) · [Configuration profiles](docs/profiles.md) |
 
-For errors and operational checks, see [Troubleshooting](docs/troubleshooting.md).
+For operational guidance, see [Troubleshooting](docs/troubleshooting.md) and
+[Backup and recovery](docs/backup-recovery.md).
 
 Start with an isolated single-primary deployment and non-critical files.
 Validate application compatibility, permissions, backup/restore and recovery

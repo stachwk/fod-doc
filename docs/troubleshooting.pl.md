@@ -218,3 +218,5 @@ zgodnie z potrzebą. Nie dołączaj surowych zrzutów produkcyjnych baz ani
 kluczy prywatnych.
 
 Dalej: [profile konfiguracji](profiles.pl.md) · [katalog parametrów](parameters.pl.md).
+
+Planowanie ochrony danych i walidację odtwarzania opisuje [przewodnik backupu](backup-recovery.pl.md).

@@ -220,3 +220,5 @@ Redact sensitive paths, usernames, addresses and secrets as appropriate.
 Do not attach raw production database dumps or private keys.
 
 Next: [configuration profiles](profiles.md) · [parameter reference](parameters.md).
+
+For planned protection and restore validation, see [backup and recovery](backup-recovery.md).
