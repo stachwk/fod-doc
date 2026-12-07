@@ -62,6 +62,21 @@ suitable filesystem consistency model.
 - **FOD write buffer** controls how many blocks are grouped into a PostgreSQL
   write. Its byte size depends on the filesystem's stored block size.
 
+## Whole-file copy and recovery
+
+FOD source **3.4.676** includes a PostgreSQL-coordinated whole-file copy workflow through the `fod-copy` helper. This is separate from ordinary `copy_file_range`: it records copy progress and completion in PostgreSQL (schema **44**) and enforces the active operation across mounts.
+
+```bash
+fod-copy /mnt/fod/source.bin /mnt/fod/destination.bin
+fod-copy --resume /mnt/fod/source.bin /mnt/fod/destination.bin
+# Abandon a partial copy only after the previous owner is no longer live:
+fod-copy --abandon /mnt/fod/source.bin /mnt/fod/destination.bin
+```
+
+A destination undergoing this operation remains named in directory listings but is unavailable for normal reads, opens and modifications: competing operations return `EBUSY`. An interrupted copy is not considered complete. Resume requires the original source identity, a matching source fingerprint and PostgreSQL authorization; a live owner cannot be displaced merely because a single connection failed. The explicit abandon operation is subject to ownership/permissions and expiry checks and deletes the incomplete destination only when safe.
+
+**Prerequisites:** all participating mounts must use the strict cross-mount direct-I/O mode, and no competing open destination handles may exist. The strict mode avoids kernel page-cache bypasses of PostgreSQL admission; it rejects `mmap` for relevant file handles. This workflow has focused local and cross-host validation, but does **not** establish automatic PostgreSQL failover, split-brain prevention or seamless recovery of existing file descriptors. Ensure the installed `fod-copy` binary and mounted client are from a compatible release. The GHCR example image below may be older than the source version described here.
+
 ## Runtime requirements
 
 FOD requires Linux 6.17.0 or newer, `/dev/fuse`, and the `fusermount3` helper.

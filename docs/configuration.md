@@ -1,7 +1,7 @@
 # Runtime configuration
 
 This guide describes the user-facing settings checked against FOD source
-version **3.4.670** on **2026-12-07**. The exact client image verified in GHCR
+version **3.4.676** on **2026-12-07**. The exact client image verified in GHCR
 for this update is **3.4.659**; see the [Docker guide](docker-ghcr.md) for the
 published-image status. The maintained, password-safe example is
 [`fod_config.example.ini`](../examples/fod_config.example.ini).
@@ -26,6 +26,10 @@ values, endpoint lists, startup FUSE settings, profile selection, logging paths,
 and runtime settings follow the same rule.
 
 The example configuration is maintained at [`examples/fod_config.example.ini`](../examples/fod_config.example.ini).
+
+## Schema and compatibility
+
+FOD source **3.4.676** requires database schema **44**. Schema compatibility is checked at mount startup. An older client image is not interchangeable with a newer source checkout: verify the client version, database schema and published image tag before upgrading. No configuration switch upgrades the schema implicitly; follow the supported administrative upgrade procedure on an intentionally selected database.
 
 ## Storage block geometry
 
@@ -231,6 +235,10 @@ Environment override: `FOD_NEGATIVE_TIMEOUT_SECONDS`. Optional non-negative
 negative-lookup timeout. A positive value lets the kernel cache missing names
 from `lookup` replies; zero keeps the uncached `ENOENT` reply. Kept commented
 by default.
+
+## Whole-file copy prerequisites
+
+The PostgreSQL-coordinated `fod-copy` workflow requires all live mounts sharing the filesystem to use strict cross-mount direct I/O. Use `cross_mount_strict_reads=true` consistently for participating mounts; otherwise copy begin fails closed. The destination must have no competing open handles. While the copy is active, other handles/mounts receive `EBUSY` for content and metadata operations, and strict-mode `mmap` is unavailable. The source version documents schema 44; the exact published image tag shown in this guide is older, so verify availability of this feature in your installed build. See [architecture](architecture.md#whole-file-copy-and-recovery).
 
 ## Cross-mount reads, degraded mode and hang guard
 

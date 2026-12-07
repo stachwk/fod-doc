@@ -6,12 +6,14 @@ oddzielają więc serwer bazy od kontenera FUSE.
 
 ## Obrazy i wersje
 
-Na dzień 2026-12-06 zweryfikowane publiczne tagi to:
+Na dzień 2026-12-07 w dokumentacji zweryfikowanym zestawem tagów pozostaje:
 
 ```text
 ghcr.io/stachwk/fod-client:3.4.659
 ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
+
+Źródła FOD **3.4.676** wymagają schematu bazy **44**. Tag obrazu klienta **3.4.659** to ostatni zweryfikowany na potrzeby tych przykładów; nie dowodzi dostępności obrazu 3.4.676 ani jego zgodności z nowszym schematem. Przed aktualizacją sprawdź wersję uruchamianego klienta, stan schematu i kopię zapasową. Nie zakładaj, że wersja źródeł jest wersją opublikowanego obrazu.
 
 Tag `3.4.659` jest zweryfikowanym dokładnym wydaniem klienta. Zawiera kod FOD
 3.4.659 oraz libfuse 3.18.3. Do powtarzalnych wdrożeń przypnij dokładny tag.

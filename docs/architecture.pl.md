@@ -65,6 +65,21 @@ odpowiednim modelem dla tego systemu plików.
 - **Bufor zapisu FOD** — liczba bloków grupowanych w operacji zapisu do
   PostgreSQL; jego rozmiar w bajtach zależy od bloku danego systemu plików.
 
+## Kopiowanie całego pliku i odzyskiwanie
+
+Źródła FOD **3.4.676** zawierają mechanizm kopiowania całego pliku przez narzędzie `fod-copy`, koordynowany w PostgreSQL (schemat **44**). Nie jest to zwykłe `copy_file_range`: w bazie przechowywany jest stan kopiowania, postęp i jego zakończenie, wspólne dla wielu mountów.
+
+```bash
+fod-copy /mnt/fod/source.bin /mnt/fod/destination.bin
+fod-copy --resume /mnt/fod/source.bin /mnt/fod/destination.bin
+# Porzuc niepelna kopie dopiero po ustaniu poprzedniego wlasciciela:
+fod-copy --abandon /mnt/fod/source.bin /mnt/fod/destination.bin
+```
+
+Nieukończony plik docelowy ma widoczną nazwę, ale próby zwykłego odczytu, otwarcia czy modyfikacji z innych uchwytów lub mountów otrzymują `EBUSY`. Po awarii można wznowić kopiowanie tylko z prawidłową tożsamością i niezmienioną zawartością źródła oraz po zatwierdzeniu uprawnień i własności przez PostgreSQL. Żywego właściciela nie wolno zastępować tylko dlatego, że zerwało się jedno połączenie. Porzucenie niepełnej kopii jest jawną, chronioną kontrolami operacją.
+
+**Warunki:** wszystkie uczestniczące mounty muszą pracować w ścisłym trybie międzyhostowego direct I/O, bez konkurencyjnych otwartych uchwytów pliku docelowego. Tryb ścisły odrzuca `mmap` dla odpowiednich uchwytów. Testy lokalne i międzyhostowe nie są dowodem automatycznego failoveru PostgreSQL, ochrony przed split-brain ani zachowania istniejących deskryptorów po awarii. Użyj kompatybilnego wydania `fod-copy` i klienta FOD; przykładowy obraz GHCR może być starszy od źródeł.
+
 ## Wymagania uruchomieniowe
 
 FOD wymaga Linuksa 6.17.0 lub nowszego, urządzenia `/dev/fuse` oraz narzędzia

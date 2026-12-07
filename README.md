@@ -19,7 +19,7 @@ material remain in a separate private repository.
 ## Documentation applicability
 
 The configuration and architecture guidance was checked against FOD source
-version **3.4.670** on **2026-12-07**. The latest exact FOD client image
+version **3.4.676** on **2026-12-07**. The latest exact FOD client image
 verified in GHCR for this update is **3.4.659**; image tags are listed
 separately because source changes may be newer than published images. The
 examples use PostgreSQL image `ghcr.io/stachwk/postgres-18-fod-32k:18.7`.
@@ -28,6 +28,10 @@ installations.
 
 Default values and supported behavior may change between FOD releases. When
 upgrading, review the configuration example shipped for the target release.
+
+## Current capabilities and limits
+
+Source **3.4.676** requires PostgreSQL schema **44**. It provides PostgreSQL-coordinated whole-file copying with explicit resume/abandon behavior; see [architecture](docs/architecture.md#whole-file-copy-and-recovery). Changes in 3.4.667–3.4.676 focus on buffered-write correctness, reduced redundant copies, and measured PostgreSQL compression/WAL behavior. These are implementation and diagnostic improvements, not a new default tuning recommendation or a published Docker image guarantee.
 
 ## Scope and license
 

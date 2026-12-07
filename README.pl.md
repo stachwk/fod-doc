@@ -19,9 +19,13 @@ inżynierska pozostają w oddzielnym, prywatnym repozytorium.
 Dokumentacja opisuje bieżący kontrakt użytkowy. Wartości domyślne mogą się
 zmienić między wydaniami; po aktualizacji sprawdź wersję i przykład INI
 dołączone do danego wydania. Ten zestaw jest sprawdzony z konfiguracją źródeł
-FOD 3.4.670 (2026-12-07). W GHCR zweryfikowanym tagiem dokładnego obrazu
+FOD 3.4.676 (2026-12-07). W GHCR zweryfikowanym tagiem dokładnego obrazu
 klienta pozostaje 3.4.659; obraz może być starszy od źródeł. Dokumentacją
 główną jest wersja angielska w [README](README.md).
+
+## Bieżące możliwości i ograniczenia
+
+Źródła **3.4.676** wymagają schematu PostgreSQL **44** i obsługują kopiowanie całego pliku z kontrolowanym wznowieniem lub porzuceniem. Szczegóły: [architektura](docs/architecture.pl.md#kopiowanie-całego-pliku-i-odzyskiwanie). Zmiany 3.4.667–3.4.676 poprawiają atomowość buforowania i ograniczają zbędne kopie pamięci. Wyniki pomiarów PostgreSQL nie oznaczają zmiany ustawień domyślnych.
 
 ## Zakres repozytorium
 

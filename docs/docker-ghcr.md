@@ -6,7 +6,7 @@ include PostgreSQL; run the database and FUSE client as separate services.
 
 ## Verified image versions
 
-Checked against FOD source version **3.4.670** on **2026-12-07**. The latest
+Checked against FOD source version **3.4.676** on **2026-12-07**. The latest
 exact FOD client image verified in GHCR for this update is **3.4.659**. The
 examples use PostgreSQL image `ghcr.io/stachwk/postgres-18-fod-32k:18.7`.
 
@@ -14,6 +14,8 @@ examples use PostgreSQL image `ghcr.io/stachwk/postgres-18-fod-32k:18.7`.
 ghcr.io/stachwk/fod-client:3.4.659
 ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
+
+**Source/image compatibility:** source 3.4.676 requires FOD database schema 44. The image tag 3.4.659 listed here is the last one verified for these examples, not evidence that a 3.4.676 image exists or is deployable against schema 44. Verify the installed image's own schema compatibility and take an appropriate backup before an intentional upgrade; do not assume that source and published image versions match.
 
 Use exact image tags for repeatable deployments. The `3.4` client tag is a
 moving alias. A FOD source version does not prove that a matching image has
