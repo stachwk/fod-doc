@@ -73,6 +73,12 @@ Older source 3.4.676 did not check that password for `--sync-config`.
 Restrict
 database write access and coordinate changes across hosts; the CLI check does not replace database-level authorization. Users with
 SQL write privileges on the control tables can bypass CLI checks.
+Starting with source 3.4.679, cooperating versions of `fod.change` serialize
+snapshot changes through a PostgreSQL transaction lock (15-second lock timeout).
+Concurrent `--set` operations read the latest committed snapshot under this
+lock; `--sync-config` intentionally replaces the entire reloadable snapshot.
+Use compatible administrative tools against the same authoritative primary.
+Older tools and direct SQL do not participate in this lock protocol.
 Do not place actual secrets in shell history or diagnostic output.
 A stored snapshot is not proof every mount has applied it. Verify the
 effective behavior and logs on each participating host; no simultaneous
