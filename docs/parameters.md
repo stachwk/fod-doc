@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Polski](parameters.pl.md) · [Configuration guide](configuration.md)
 
-Source **3.4.676**, schema **44**, checked 2026-12-07. Covers every active and optional key in the [example INI](../examples/fod_config.example.ini), not internal test controls. Fallback means no overriding value; example values are not universal optima. — means no explicit value; a parenthesized value after — is a commented example. Change one setting at a time and measure latency, throughput, memory, connections and durability. Plan a controlled remount for startup-only changes. Selected runtime settings also have a PostgreSQL-backed live-change mechanism; see the configuration guide.
+Source **3.5.10**, schema **44**, checked 2026-12-10. Covers every active and optional key in the [example INI](../examples/fod_config.example.ini), not internal test controls. Fallback means no overriding value; example values are not universal optima. — means no explicit value; a parenthesized value after — is a commented example. Change one setting at a time and measure latency, throughput, memory, connections and durability. Plan a controlled remount for startup-only changes. Selected runtime settings also have a PostgreSQL-backed live-change mechanism; see the configuration guide.
 
 ## Value syntax and precedence
 
@@ -345,6 +345,12 @@ Overrides path for capacity checks; must be visible to the process performing st
 **Fallback:** `1024` · **Example:** `1024` · **Range / type:** integer ≥0 blocks · **ENV:** `FOD_READ_CACHE_BLOCKS`
 
 Process-local data cache capacity. 1024 × 32 KiB = 32 MiB logical payload, plus overhead. Larger can improve repeated reads; smaller saves memory. Zero disables this cache, not kernel cache.
+
+### `recent_write_cache_max_bytes`
+
+**Fallback:** `unset: max(16 × read_cache_blocks, 256) blocks` · **Example:** `64MiB` · **Range / type:** size ≥0 bytes · **ENV:** `FOD_RECENT_WRITE_CACHE_MAX_BYTES`
+
+Caps retained `Vec` payload capacity in the process-local recent-write cache after trimming. The fallback retains the legacy entry-count policy, capped by the file's block count. Zero disables this cache while leaving the ordinary read cache controlled by `read_cache_blocks`; `read_cache_blocks=0` disables both. A changed value applied through runtime reload clears the recent-write cache. This is not a process RSS limit: new payloads can temporarily exceed it, active readers can retain evicted payloads, and map/allocator overhead is additional.
 
 ### `read_cache_eviction_policy`
 

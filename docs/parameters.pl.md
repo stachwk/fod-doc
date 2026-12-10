@@ -346,6 +346,12 @@ Nadpisuje ścieżkę kontroli pojemności; musi być widoczna dla procesu wykonu
 
 Pojemność lokalnego cache danych. 1024 × 32 KiB = 32 MiB danych logicznych plus narzut. Większa może przyspieszyć powtórne odczyty, mniejsza oszczędza RAM. Zero wyłącza ten cache, nie cache jądra.
 
+### `recent_write_cache_max_bytes`
+
+**Fallback:** `unset: max(16 × read_cache_blocks, 256) blocks` · **Przykład:** `64MiB` · **Zakres / typ:** size ≥0 bytes · **ENV:** `FOD_RECENT_WRITE_CACHE_MAX_BYTES`
+
+Ogranicza pojemność payloadów `Vec` zatrzymywanych w lokalnym cache ostatnich zapisów po przycięciu. Brak wartości zachowuje dotychczasowy limit liczby wpisów, ograniczony liczbą bloków pliku. Zero wyłącza ten cache, ale zwykły cache odczytu nadal zależy od `read_cache_blocks`; `read_cache_blocks=0` wyłącza oba. Zmiana wartości zastosowana przez przeładowanie konfiguracji czyści cache ostatnich zapisów. To nie jest limit RSS procesu: nowe payloady mogą chwilowo przekroczyć limit, aktywni czytelnicy mogą nadal utrzymywać usunięte payloady, a mapa i alokator mają dodatkowy narzut.
+
 ### `read_cache_eviction_policy`
 
 **Fallback:** `fifo` · **Przykład:** `fifo` · **Zakres / typ:** fifo, lru · **ENV:** `FOD_READ_CACHE_EVICTION_POLICY`

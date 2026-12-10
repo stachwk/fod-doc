@@ -50,19 +50,18 @@ before using important data. A standby does not replace a backup.
 ## Documentation applicability
 
 The configuration and architecture guidance was checked against FOD source
-version **3.4.676** on **2026-12-07**. The latest exact FOD client image
-verified in GHCR for this update is **3.4.659**; image tags are listed
-separately because source changes may be newer than published images. The
-examples use PostgreSQL image `ghcr.io/stachwk/postgres-18-fod-32k:18.7`.
-Check the image tags before deployment and pin exact tags for repeatable
-installations.
+version **3.5.10** on **2026-12-10**. The latest exact FOD client image
+verified in GHCR remains **3.4.659**; source guidance can describe changes
+that are not yet present in a published image. The examples use PostgreSQL
+image `ghcr.io/stachwk/postgres-18-fod-32k:18.7`. Check the image tags before
+deployment and pin exact tags for repeatable installations.
 
 Default values and supported behavior may change between FOD releases. When
 upgrading, review the configuration example shipped for the target release.
 
 ## Current capabilities and limits
 
-Source **3.4.676** requires PostgreSQL schema **44**. It provides PostgreSQL-coordinated whole-file copying with explicit resume/abandon behavior; see [architecture](docs/architecture.md#whole-file-copy-and-recovery). Changes in 3.4.667–3.4.676 focus on buffered-write correctness, reduced redundant copies, and measured PostgreSQL compression/WAL behavior. These are implementation and diagnostic improvements, not a new default tuning recommendation or a published Docker image guarantee.
+FOD source **3.5.10** uses PostgreSQL schema **44** and supports PostgreSQL-coordinated whole-file copying with explicit resume/abandon behavior; see [architecture](docs/architecture.md#whole-file-copy-and-recovery). It adds an optional byte budget for the process-local recent-write cache; the setting and its limits are described in the [configuration guide](docs/configuration.md#buffering-and-cache-settings). This source version has not yet been verified as a published GHCR client image.
 
 ## Scope and license
 

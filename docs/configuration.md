@@ -3,8 +3,8 @@
 [Home](../README.md) · [Katalog parametrów (PL)](parameters.pl.md) · [Profile (PL)](profiles.pl.md)
 
 This guide describes the user-facing settings checked against FOD source
-version **3.4.676** on **2026-12-07**. The exact client image verified in GHCR
-for this update is **3.4.659**; see the [Docker guide](docker-ghcr.md) for the
+version **3.5.10** on **2026-12-10**. The exact client image verified in GHCR
+remains **3.4.659**; see the [Docker guide](docker-ghcr.md) for the
 published-image status. The maintained, password-safe example is
 [`fod_config.example.ini`](../examples/fod_config.example.ini).
 
@@ -144,6 +144,7 @@ value.
 | Setting | What enabling or disabling it does |
 | --- | --- |
 | `read_cache_blocks` | A positive value keeps recently read blocks in FOD's process-local read cache. `0` disables that cache. |
+| `recent_write_cache_max_bytes` (`FOD_RECENT_WRITE_CACHE_MAX_BYTES`) | Caps payload capacity retained in FOD's process-local recent-write cache. If unset, the legacy entry-count policy applies; `0` disables this cache without disabling the ordinary read cache; a positive byte size limits retained `Vec` payload capacity after trimming. Changing the value through runtime configuration reload clears this cache. It is not a process RSS limit: an insertion can temporarily exceed the budget, and active readers can keep evicted payloads alive. |
 | `read_cache_eviction_policy` | When the FOD read cache is full, `fifo` removes the oldest entry; `lru` removes the least recently used entry. It has no effect when the cache is disabled. |
 | `read_ahead_blocks`, `sequential_read_ahead_blocks` | Positive values fetch likely-needed blocks before the next read. `0` disables the respective prefetch window. |
 | `direct_io_read_prefetch_blocks` | Adds a sequential range-prefetch window to `fopen_direct_io` reads. `0` disables this extra prefetch; it does not turn off `fopen_direct_io`. |
