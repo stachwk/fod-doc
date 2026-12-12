@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Polski](architecture.pl.md)
 
-Applies to FOD source 3.4.676, schema 44 (2026-12-07).
+Applies to FOD source 3.5.12, schema 44 (2026-12-12).
 
 ## Overview
 
@@ -139,7 +139,11 @@ Once the operation is admitted, a destination undergoing it remains named in dir
 
 FOD requires Linux 6.17.0 or newer, `/dev/fuse`, and the `fusermount3` helper.
 The FOD binary is built with libfuse3 3.18.3; its fail-closed startup minimum is
-3.18.2. PostgreSQL 9.5 is a technical minimum used by compatibility validation,
+3.18.2. The host helper is a separate requirement and must also be version
+3.18.2 or newer; older distribution helpers may not support FOD mount options
+such as `--auto-unmount`. Install a compatible helper side-by-side and select
+it with `FUSERMOUNT_PATH` or the FOD process `PATH`; do not replace the host's
+system libfuse library. PostgreSQL 9.5 is a technical minimum used by compatibility validation,
 not a recommendation for new deployments. Select a PostgreSQL version supported
 by the FOD release you deploy.
 

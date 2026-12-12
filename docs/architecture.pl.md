@@ -2,7 +2,7 @@
 
 [Strona główna](../README.pl.md) · [English](architecture.md)
 
-Dotyczy źródeł FOD 3.4.676, schemat 44 (2026-12-07).
+Dotyczy źródeł FOD 3.5.12, schemat 44 (2026-12-12).
 
 ## W skrócie
 
@@ -143,9 +143,13 @@ Po przyjęciu operacji nieukończony plik docelowy ma widoczną nazwę, ale pró
 
 FOD wymaga Linuksa 6.17.0 lub nowszego, urządzenia `/dev/fuse` oraz narzędzia
 montującego `fusermount3`. Binarium FOD używa libfuse3 3.18.3; kontrolowany
-próg uruchomienia wynosi 3.18.2. PostgreSQL 9.5 jest technicznym minimum
-walidatora, a nie zaleceniem dla nowych wdrożeń. Wybierz wersję PostgreSQL
-przeznaczoną dla używanego wydania FOD.
+próg uruchomienia wynosi 3.18.2. Osobny helper hosta `fusermount3` także musi
+mieć wersję 3.18.2 lub nowszą; starsze pakiety dystrybucyjne mogą nie obsługiwać
+opcji montowania FOD, takich jak `--auto-unmount`. Zainstaluj zgodny helper
+obok systemowego i wybierz go przez `FUSERMOUNT_PATH` lub `PATH` procesu FOD;
+nie zastępuj systemowej biblioteki libfuse. PostgreSQL 9.5 jest technicznym
+minimum walidatora, a nie zaleceniem dla nowych wdrożeń. Wybierz wersję
+PostgreSQL przeznaczoną dla używanego wydania FOD.
 
 FOD nie deklaruje pełnej zgodności ze wszystkimi opcjami POSIX. Wymagania
 jądra, FUSE i zachowanie konkretnego wydania powinny być potwierdzone przed
