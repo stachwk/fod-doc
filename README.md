@@ -17,19 +17,22 @@ shared filesystem operations across FOD clients.
 
 | Your need | How FOD helps |
 | --- | --- |
-| Share files across Linux computers | Mount the same database-backed filesystem on multiple hosts, with PostgreSQL coordinating conflicting operations. |
-| Centralize documents and application files | Keep persistent contents and metadata in a managed database while applications use familiar paths. |
-| Integrate file storage with database operations | Use PostgreSQL backup, monitoring and replication infrastructure, with a tested recovery procedure for the complete required database state. |
-| Organize scattered collections | Use the optional indexer to catalogue filesystem-backed sources, identify identical content and prepare non-destructive imports. |
-| Recover interrupted large file copies | Use the dedicated whole-file copy workflow with durable progress and explicit resume or abandon, subject to strict I/O and ownership requirements. |
+| Shared files across Linux computers | Mount one PostgreSQL-backed filesystem across hosts; central coordination handles conflicting changes. |
+| Documents, photos and project archives | Maintain durable collections behind ordinary Linux file paths instead of scattered copies. |
+| Automation and data processing | Share input files and completed reports, exports and processing results across execution hosts. |
+| Research and technical projects | Keep datasets and experiment outputs independent of individual compute hosts. |
+| Catalogue distributed collections | Use fod-indexer to scan accessible paths, hash content, identify duplicates and plan non-destructive imports. |
+| Integrate with search, OCR or AI tools | Supply a versioned metadata catalogue and revalidated source reads to separate applications. |
+| Backup and recovery | Apply PostgreSQL backup and PITR procedures to committed file data and metadata. |
+| Controlled large-file copy | Use the dedicated whole-file workflow with durable progress, subject to strict admission and helper availability. |
+| Replicated storage and operations | Combine one authoritative primary with administrator-managed standbys, monitoring and recovery. |
 
 FOD is useful when database-centered storage and coordination matter more
 than the simplicity and latency of a conventional local disk. It is not a
 universal local filesystem replacement, an offline synchronization service
 or an automatic multi-primary HA solution.
 
-Read [practical use cases and limitations](docs/use-cases.md) before choosing
-a deployment model.
+[Read the detailed use-case guide](docs/use-cases.md) for ten scenarios, example workflows, comparisons with NFS/SMB, S3 and local disks, and limitations. These are possible uses, not certified application deployments.
 
 ## Start here
 

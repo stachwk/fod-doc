@@ -17,18 +17,22 @@ PostgreSQL koordynuje wspólne operacje klientów FOD.
 
 | Potrzeba użytkownika | Co zapewnia FOD |
 | --- | --- |
-| Wspólny dostęp do plików z kilku komputerów | Montowanie tego samego systemu plików na wielu hostach i koordynacja konfliktów przez PostgreSQL. |
-| Centralne przechowywanie dokumentów i plików aplikacji | Trwałe dane i metadane w zarządzanej bazie, dostępne przez zwykłe ścieżki. |
-| Zarządzanie kopiami zapasowymi i replikacją | Możliwość wykorzystania infrastruktury PostgreSQL, po sprawdzeniu procedury odtwarzania całego wymaganego stanu bazy. |
-| Porządkowanie rozproszonych zbiorów | Opcjonalny indekser kataloguje źródła plikowe, wykrywa identyczną zawartość i przygotowuje niedestrukcyjny import. |
-| Odzyskiwanie przerwanego kopiowania dużych plików | Dedykowane kopiowanie z trwałym postępem, wznowieniem lub porzuceniem po spełnieniu wymagań strict I/O i własności. |
+| Wspólne pliki na komputerach z Linuksem | Jeden system plików w PostgreSQL; centralna koordynacja konfliktów między hostami. |
+| Dokumenty, zdjęcia i archiwa projektów | Trwałe kolekcje pod zwykłymi ścieżkami zamiast rozproszonych kopii. |
+| Automatyzacja i przetwarzanie danych | Wspólne wejścia, ukończone raporty, eksporty i wyniki zadań uruchamianych na różnych hostach. |
+| Badania i projekty techniczne | Zbiory danych i wyniki eksperymentów niezależne od lokalnego dysku stanowiska. |
+| Katalogowanie rozproszonych zbiorów | fod-indexer skanuje dostępne ścieżki, oblicza skróty, wykrywa duplikaty i planuje niedestrukcyjny import. |
+| Integracja z wyszukiwaniem, OCR lub AI | Wersjonowany katalog metadanych i weryfikowany odczyt źródeł dla odrębnych aplikacji. |
+| Kopie zapasowe i odzyskiwanie | Wykorzystanie backupu i PITR PostgreSQL do zatwierdzonych danych plików oraz metadanych. |
+| Kontrolowane kopiowanie dużych plików | Dedykowany mechanizm z trwałym postępem, pod warunkiem spełnienia wymagań i dostępności narzędzia. |
+| Replikacja i utrzymanie | Jeden autorytatywny primary z administrowanymi replikami, monitoringiem i procedurą odzyskiwania. |
 
 FOD jest przydatny, gdy centralne zarządzanie i koordynacja przez bazę danych
 są ważniejsze od prostoty i małych opóźnień lokalnego dysku. Nie jest
 uniwersalnym zamiennikiem lokalnego systemu plików, usługą synchronizacji
 offline ani rozwiązaniem zapewniającym automatyczne HA typu multi-primary.
 
-Przed wyborem wdrożenia przeczytaj [praktyczne zastosowania i ograniczenia](docs/use-cases.pl.md).
+[Przeczytaj obszerny przewodnik zastosowań](docs/use-cases.pl.md): dziesięć scenariuszy, przykładowe przebiegi pracy, porównanie z NFS/SMB, S3 i lokalnym dyskiem oraz ograniczenia. Są to możliwe zastosowania, nie lista certyfikowanych aplikacji.
 
 ## Zacznij tutaj
 
