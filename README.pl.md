@@ -6,7 +6,7 @@
 
 **System plików dla Linuksa, przechowujący dane w PostgreSQL i dostępny przez zwykłe operacje na plikach i katalogach.**
 
-[English](README.md) · [Zastosowania](docs/use-cases.pl.md) · [Instalacja](docs/docker-ghcr.pl.md) · [Konfiguracja (EN)](docs/configuration.md)
+[English](README.md) · [Zastosowania](docs/use-cases.pl.md) · [Instalacja Linux](docs/linux-installation.pl.md) · [Docker](docs/docker-ghcr.pl.md) · [Konfiguracja (EN)](docs/configuration.md)
 
 FOD łączy aplikacje linuksowe z trwałymi danymi i metadanymi plików w
 PostgreSQL za pośrednictwem FUSE. Aplikacja korzysta z zamontowanego
@@ -35,9 +35,11 @@ Przed wyborem wdrożenia przeczytaj [praktyczne zastosowania i ograniczenia](doc
 | Krok | Przewodnik |
 | --- | --- |
 | 1. Poznaj działanie | [Architektura](docs/architecture.pl.md) |
-| 2. Uruchom pierwszą instancję | [Docker i GHCR](docs/docker-ghcr.pl.md) |
+| 2. Uruchom pierwszą instancję | [Wymagania Linux i pakiety natywne](docs/linux-installation.pl.md) · [Docker i GHCR](docs/docker-ghcr.pl.md) |
 | 3. Zrozum ustawienia | [Katalog parametrów (PL)](docs/parameters.pl.md) · [Konfiguracja (EN)](docs/configuration.md) |
 | 4. Przygotuj INI | [Przykładowy plik INI](examples/fod_config.example.ini) · [Profile konfiguracji](docs/profiles.pl.md) |
+
+Konfigurację bazy i wspólne strojenie opisuje [PostgreSQL 18.7 / 32 KiB](docs/postgresql-tuning.pl.md).
 
 Zobacz [diagnostykę FOD](docs/troubleshooting.pl.md) oraz
 [kopie zapasowe i odtwarzanie](docs/backup-recovery.pl.md) · [Monitorowanie](docs/monitoring.pl.md) · [Bezpieczeństwo](docs/security.pl.md) · [Aktualizacje i migracje](docs/upgrades.pl.md).
@@ -60,7 +62,7 @@ główną jest wersja angielska w [README](README.md).
 
 FOD **3.5.22** wymaga schematu PostgreSQL **44** i obsługuje kopiowanie całego pliku z kontrolowanym wznowieniem lub porzuceniem. Szczegóły: [architektura](docs/architecture.pl.md#kopiowanie-całego-pliku-i-odzyskiwanie). Zmiany 3.4.667–3.4.676 poprawiają atomowość buforowania i ograniczają zbędne kopie pamięci. Wyniki pomiarów PostgreSQL nie oznaczają zmiany ustawień domyślnych. Od FOD 3.5.21 domyślna liczba wątków FUSE wynosi 8, zakres 2–256; wartość 1 jest odrzucana. Obraz 3.5.22 zawiera statyczną libfuse 3.18.3 i prywatną libpq 18.7.
 
-[Wydanie i pakiety](https://github.com/stachwk/fod/releases/tag/v3.5.22) (wymagany dostęp do repozytorium): DEB amd64 zbudowany i sprawdzony instalacyjnie na Ubuntu 25.10 (glibc >= 2.39), RPM EL9 x86_64 zbudowany i sprawdzony instalacyjnie na Rocky Linux 9, oraz SHA256SUMS. Pakiety natywne wymagają zgodnego zewnętrznego fusermount3 (zweryfikowano 3.18.3). Digest i wymagania obrazu opisano w [instrukcji Docker](docs/docker-ghcr.pl.md).
+[Wydanie i pakiety](https://github.com/stachwk/fod/releases/tag/v3.5.22) (wymagany dostęp do repozytorium): DEB amd64 zbudowany i sprawdzony instalacyjnie na Ubuntu 25.10 (glibc >= 2.39), RPM EL9 x86_64 zbudowany i sprawdzony instalacyjnie na Rocky Linux 9, oraz SHA256SUMS. Pakiety natywne wymagają zgodnego zewnętrznego fusermount3 (zweryfikowano 3.18.3) oraz jądra Linux >= 6.17. Ubuntu 25.10 to środowisko budowy/testu, nie zalecane nowe wdrożenie (EOL). Standardowe jądro Rocky 9 jest za stare dla FOD. Digest i wymagania obrazu opisano w [instrukcji Docker](docs/docker-ghcr.pl.md).
 
 ## Zakres repozytorium
 

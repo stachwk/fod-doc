@@ -6,7 +6,7 @@
 
 **A Linux filesystem backed by PostgreSQL, accessible through ordinary file and directory operations.**
 
-[Polski](README.pl.md) · [Use cases](docs/use-cases.md) · [Installation](docs/docker-ghcr.md) · [Configuration](docs/configuration.md)
+[Polski](README.pl.md) · [Use cases](docs/use-cases.md) · [Linux installation](docs/linux-installation.md) · [Docker](docs/docker-ghcr.md) · [Configuration](docs/configuration.md)
 
 FOD connects Linux applications to persistent file data and metadata in
 PostgreSQL through FUSE. Applications use a mounted directory instead of
@@ -36,9 +36,11 @@ a deployment model.
 | Step | Guide |
 | --- | --- |
 | 1. Understand the system | [Architecture](docs/architecture.md) |
-| 2. Install a first instance | [Docker and GHCR](docs/docker-ghcr.md) |
+| 2. Install a first instance | [Linux requirements and native packages](docs/linux-installation.md) · [Docker and GHCR](docs/docker-ghcr.md) |
 | 3. Understand settings | [Runtime configuration](docs/configuration.md) · [Parameter reference](docs/parameters.md) |
 | 4. Prepare your INI | [Example configuration](examples/fod_config.example.ini) · [Configuration profiles](docs/profiles.md) |
+
+For database configuration and joint FOD tuning, see [PostgreSQL 18.7 / 32 KiB tuning](docs/postgresql-tuning.md).
 
 For operational guidance, see [Troubleshooting](docs/troubleshooting.md) and
 [Backup and recovery](docs/backup-recovery.md) · [Monitoring](docs/monitoring.md) · [Security](docs/security.md) · [Upgrades and migrations](docs/upgrades.md).
@@ -63,7 +65,7 @@ upgrading, review the configuration example shipped for the target release.
 
 FOD **3.5.22** uses PostgreSQL schema **44** and supports PostgreSQL-coordinated whole-file copying with explicit resume/abandon behavior; see [architecture](docs/architecture.md#whole-file-copy-and-recovery). It supports an optional byte budget for the process-local recent-write cache; the setting and its limits are described in the [configuration guide](docs/configuration.md#buffering-and-cache-settings). The published 3.5.22 image includes static libfuse 3.18.3 and private libpq 18.7. Since 3.5.21, the FUSE worker default is 8 and the accepted range is 2–256; explicit single-worker settings are rejected.
 
-[Release and native packages](https://github.com/stachwk/fod/releases/tag/v3.5.22) (repository access required): DEB amd64 built and installation-tested on Ubuntu 25.10 (glibc >= 2.39), RPM EL9 x86_64 built and installation-tested on Rocky Linux 9, with SHA256SUMS. Native packages require a compatible external fusermount3 helper (3.18.3 verified). See [Docker installation](docs/docker-ghcr.md) for the image digest and runtime requirements.
+[Release and native packages](https://github.com/stachwk/fod/releases/tag/v3.5.22) (repository access required): DEB amd64 built and installation-tested on Ubuntu 25.10 (glibc >= 2.39), RPM EL9 x86_64 built and installation-tested on Rocky Linux 9, with SHA256SUMS. Native packages require a compatible external fusermount3 helper (3.18.3 verified) and Linux >= 6.17. Ubuntu 25.10 is the build/test environment, not a recommended new deployment (EOL). Rocky 9's stock kernel is below the FOD minimum. See [Docker installation](docs/docker-ghcr.md) for the image digest and runtime requirements.
 
 ## Scope and license
 

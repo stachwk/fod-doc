@@ -2,7 +2,7 @@
 
 [Strona główna](../README.pl.md) · [English](profiles.md) · [Katalog parametrów](parameters.pl.md)
 
-Dotyczy źródeł **3.4.676**, schematu **44**. Wszystkie profile są **przykładami do walidacji**, nie gotowymi rekomendacjami wydajnościowymi. Nie przeprowadzono nowych benchmarków ani testów montowania dla tych kombinacji. Zweryfikuj zgodność z zainstalowanym wydaniem; opublikowany obraz może być starszy.
+Dotyczy źródeł **3.4.676**, schematu **44**. Wszystkie profile są **przykładami do walidacji**, nie gotowymi rekomendacjami wydajnościowymi. Nie przeprowadzono nowych benchmarków ani testów montowania dla tych kombinacji. Zweryfikuj zgodność z zainstalowanym wydaniem. Dostępny jest obraz 3.5.22; kombinacje profili pozostają przykładami. Zobacz [wspólne strojenie PostgreSQL i FOD](postgresql-tuning.pl.md).
 
 ## Wybór profilu
 

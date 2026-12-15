@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Polski](profiles.pl.md) · [Parameter reference](parameters.md)
 
-Applies to source **3.4.676**, schema **44**. All profiles are **illustrative candidates for validation**, not benchmark-qualified recommendations. No new benchmarks or mounted tests have been run for these combinations. Verify compatibility with the installed release; published images may be older.
+Applies to source **3.4.676**, schema **44**. All profiles are **illustrative candidates for validation**, not benchmark-qualified recommendations. No new benchmarks or mounted tests have been run for these combinations. Verify compatibility with the installed release. The published 3.5.22 image is available; profile combinations remain illustrative. See [joint PostgreSQL and FOD tuning](postgresql-tuning.md).
 
 ## Choosing a profile
 

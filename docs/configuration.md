@@ -5,7 +5,8 @@
 This guide describes the user-facing settings checked against FOD source
 version **3.5.10** on **2026-12-10**. The published client image **3.5.22** was verified on 2026-12-15.
 The FUSE worker settings below were updated for this release; see the [Docker guide](docker-ghcr.md) for the
-published-image status. The maintained, password-safe example is
+published-image status. For server settings, memory and concurrency budgets,
+see [PostgreSQL 18.7 / 32 KiB tuning](postgresql-tuning.md). The maintained, password-safe example is
 [`fod_config.example.ini`](../examples/fod_config.example.ini).
 
 For a per-key reference including fallback, example value, accepted range,

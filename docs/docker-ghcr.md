@@ -3,6 +3,8 @@
 This guide covers the public FOD client and PostgreSQL images, host FUSE
 requirements, and the supplied Compose examples. The FOD client image does not
 include PostgreSQL; run the database and FUSE client as separate services.
+See [Linux host compatibility](linux-installation.md) and
+[PostgreSQL 18.7 / 32 KiB tuning](postgresql-tuning.md).
 
 ## Verified image versions
 

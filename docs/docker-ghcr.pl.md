@@ -3,6 +3,8 @@
 Ten przewodnik uruchamia PostgreSQL i klienta FOD z publicznych obrazów GitHub
 Container Registry. Obraz klienta FOD nie zawiera serwera PostgreSQL. Przykłady
 oddzielają więc serwer bazy od kontenera FUSE.
+Zobacz [zgodność hosta Linux](linux-installation.pl.md) i
+[strojenie PostgreSQL 18.7 / 32 KiB](postgresql-tuning.pl.md).
 
 ## Obrazy i wersje
 
