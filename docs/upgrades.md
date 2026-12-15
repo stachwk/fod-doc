@@ -3,8 +3,9 @@
 [Home](../README.md) · [Polski](upgrades.pl.md) · [Backup and recovery](backup-recovery.md)
 
 Baseline: FOD source 3.4.676, schema 44. Verify the installed and target
-releases independently. The last verified client image in the installation
-guide is 3.4.659, not a guarantee of compatibility with schema 44.
+releases independently. The current verified client image is 3.5.22 (schema 44).
+This does not establish mixed-version compatibility. Since 3.5.21,
+replace explicit single-worker FUSE configurations before upgrading.
 
 ## 1. Identify the change
 

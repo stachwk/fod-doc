@@ -49,10 +49,10 @@ before using important data. A standby does not replace a backup.
 
 ## Documentation applicability
 
-The configuration and architecture guidance was checked against FOD source
-version **3.5.10** on **2026-12-10**. The latest exact FOD client image
-verified in GHCR remains **3.4.659**; source guidance can describe changes
-that are not yet present in a published image. The examples use PostgreSQL
+Current published release: **FOD 3.5.22** (2026-12-15), schema **44**.
+The exact client image `ghcr.io/stachwk/fod-client:3.5.22` was pulled and
+verified. Configuration and architecture guidance retains its earlier
+validation scope except for explicitly updated settings. The examples use PostgreSQL
 image `ghcr.io/stachwk/postgres-18-fod-32k:18.7`. Check the image tags before
 deployment and pin exact tags for repeatable installations.
 
@@ -61,7 +61,9 @@ upgrading, review the configuration example shipped for the target release.
 
 ## Current capabilities and limits
 
-FOD source **3.5.10** uses PostgreSQL schema **44** and supports PostgreSQL-coordinated whole-file copying with explicit resume/abandon behavior; see [architecture](docs/architecture.md#whole-file-copy-and-recovery). It adds an optional byte budget for the process-local recent-write cache; the setting and its limits are described in the [configuration guide](docs/configuration.md#buffering-and-cache-settings). This source version has not yet been verified as a published GHCR client image.
+FOD **3.5.22** uses PostgreSQL schema **44** and supports PostgreSQL-coordinated whole-file copying with explicit resume/abandon behavior; see [architecture](docs/architecture.md#whole-file-copy-and-recovery). It supports an optional byte budget for the process-local recent-write cache; the setting and its limits are described in the [configuration guide](docs/configuration.md#buffering-and-cache-settings). The published 3.5.22 image includes static libfuse 3.18.3 and private libpq 18.7. Since 3.5.21, the FUSE worker default is 8 and the accepted range is 2–256; explicit single-worker settings are rejected.
+
+[Release and native packages](https://github.com/stachwk/fod/releases/tag/v3.5.22) (repository access required): DEB amd64 built and installation-tested on Ubuntu 25.10 (glibc >= 2.39), RPM EL9 x86_64 built and installation-tested on Rocky Linux 9, with SHA256SUMS. Native packages require a compatible external fusermount3 helper (3.18.3 verified). See [Docker installation](docs/docker-ghcr.md) for the image digest and runtime requirements.
 
 ## Scope and license
 

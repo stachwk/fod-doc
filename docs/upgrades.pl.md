@@ -3,8 +3,9 @@
 [Strona główna](../README.pl.md) · [English](upgrades.md) · [Kopie i odtwarzanie](backup-recovery.pl.md)
 
 Punkt odniesienia: źródła FOD 3.4.676, schemat 44. Sprawdź niezależnie
-wersję zainstalowaną i docelową. Ostatni zweryfikowany obraz klienta
-w instrukcji instalacji to 3.4.659; nie gwarantuje to zgodności ze schematem 44.
+wersję zainstalowaną i docelową. Aktualny zweryfikowany obraz klienta to 3.5.22 (schemat 44).
+Nie oznacza to zgodności mieszanych wersji. Przed aktualizacją usuń jawne
+ustawienie jednego wątku FUSE, niedozwolone od wersji 3.5.21.
 
 ## 1. Określ rodzaj zmiany
 

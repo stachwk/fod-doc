@@ -2,7 +2,7 @@
 
 [Strona główna](../README.pl.md) · [English](parameters.md) · [Przewodnik konfiguracji (EN)](configuration.md)
 
-Wersja źródeł **3.4.676**, schemat **44**, stan 2026-12-07. Katalog obejmuje wszystkie klucze aktywne i opcjonalne z [przykładowego INI](../examples/fod_config.example.ini), nie wewnętrzne przełączniki testowe. Wartość domyślna oznacza fallback bez nadpisania; wartość przykładowa nie jest gwarancją optymalności. Znak — oznacza brak jawnej wartości, a nawias przy — oznacza zakomentowany przykład. Zmieniaj jeden parametr naraz i mierz opóźnienia, przepustowość, RAM, połączenia i trwałość. Dla ustawień startowych planuj kontrolowane przemontowanie. Wybrane parametry runtime mają też mechanizm zmian na żywo przez PostgreSQL; zobacz przewodnik konfiguracji.
+Wersja źródeł **3.4.676**, schemat **44**, stan 2026-12-07; kontrakt wątków FUSE zaktualizowany dla 3.5.22 dnia 2026-12-15. Katalog obejmuje wszystkie klucze aktywne i opcjonalne z [przykładowego INI](../examples/fod_config.example.ini), nie wewnętrzne przełączniki testowe. Wartość domyślna oznacza fallback bez nadpisania; wartość przykładowa nie jest gwarancją optymalności. Znak — oznacza brak jawnej wartości, a nawias przy — oznacza zakomentowany przykład. Zmieniaj jeden parametr naraz i mierz opóźnienia, przepustowość, RAM, połączenia i trwałość. Dla ustawień startowych planuj kontrolowane przemontowanie. Wybrane parametry runtime mają też mechanizm zmian na żywo przez PostgreSQL; zobacz przewodnik konfiguracji.
 
 ## Format wartości i priorytety
 
@@ -192,9 +192,9 @@ Wybiera obsługiwany frontend Rust FUSE. Nie zakładaj, że false oznacza dostę
 
 ### `fuse_event_threads`
 
-**Fallback:** `1` · **Przykład:** `8` · **Zakres / typ:** 1–256 · **ENV:** `FOD_FUSE_EVENT_THREADS`
+**Fallback:** `8` · **Przykład:** `8` · **Zakres / typ:** 2–256 · **ENV:** `FOD_FUSE_EVENT_THREADS`
 
-Liczba wątków callbacków. Więcej może poprawić współbieżność, ale zwiększyć konflikty i zużycie zasobów. Dobierz z limitami zadań i puli; przemontuj.
+Liczba wątków callbacków. Od 3.5.21 wartość 1 jest odrzucana. Nadal możliwe jest zajęcie wszystkich wątków. Więcej może poprawić współbieżność, ale zwiększyć konflikty i zużycie zasobów. Dobierz z limitami zadań i puli; przemontuj.
 
 ### `fuse_clone_fd`
 

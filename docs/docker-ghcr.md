@@ -6,30 +6,31 @@ include PostgreSQL; run the database and FUSE client as separate services.
 
 ## Verified image versions
 
-Checked against FOD source version **3.4.676** on **2026-12-07**. The latest
-exact FOD client image verified in GHCR for this update is **3.4.659**. The
-examples use PostgreSQL image `ghcr.io/stachwk/postgres-18-fod-32k:18.7`.
+FOD client **3.5.22** was published and verified in GHCR on **2026-12-15**.
+Verified architecture: amd64. Private libpq 18.7, static libfuse 3.18.3.
+Client manifest digest: `sha256:1b51d3eb12cce2f1436c421e2145092f7673aca339c9bd9aff197e768c0fe6ec`.
+The examples use PostgreSQL image `ghcr.io/stachwk/postgres-18-fod-32k:18.7`.
 
 ```text
-ghcr.io/stachwk/fod-client:3.4.659
+ghcr.io/stachwk/fod-client:3.5.22
 ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
-**Source/image compatibility:** source 3.4.676 requires FOD database schema 44. The image tag 3.4.659 listed here is the last one verified for these examples, not evidence that a 3.4.676 image exists or is deployable against schema 44. Verify the installed image's own schema compatibility and take an appropriate backup before an intentional upgrade; do not assume that source and published image versions match.
+**Source/image compatibility:** FOD 3.5.22 requires database schema 44. The published image matches the release. Verify the installed image's own schema compatibility and take an appropriate backup before an intentional upgrade; do not assume that source and published image versions match.
 
-Use exact image tags for repeatable deployments. The `3.4` client tag is a
-moving alias. A FOD source version does not prove that a matching image has
+Use exact image tags for repeatable deployments. Series tags such as `3.5` are
+moving aliases; verify the image version before deployment. A FOD source version does not prove that a matching image has
 been published; verify new tags in GHCR. The PostgreSQL image uses
 `BLCKSZ=32KiB`. This is PostgreSQL's page size, independent of FOD's storage
 block size. Do not substitute the stock `postgres:18` image when 32 KiB pages
 are required.
 
 ```bash
-docker pull ghcr.io/stachwk/fod-client:3.4.659
+docker pull ghcr.io/stachwk/fod-client:3.5.22
 docker pull ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
-The packages are public and normally do not require `docker login`. If GHCR
+Registry access depends on package permissions. If GHCR
 requires authentication, use a GitHub token with package-read access; never
 put it in Compose or an INI file.
 
@@ -38,7 +39,7 @@ templates. Review [security and hardening](security.md) first. Check registry
 manifests for the host architecture before deployment:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/stachwk/fod-client:3.4.659
+docker buildx imagetools inspect ghcr.io/stachwk/fod-client:3.5.22
 docker buildx imagetools inspect ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
@@ -322,7 +323,7 @@ For connection, schema, permission, capacity and recovery issues, see the
 Check the client binary and helper inside the FOD image:
 
 ```bash
-docker run --rm ghcr.io/stachwk/fod-client:3.4.659 /bin/sh -c \
+docker run --rm ghcr.io/stachwk/fod-client:3.5.22 /bin/sh -c \
   '/usr/bin/fod-rust-fuse --version; fusermount3 --version'
 ```
 
@@ -333,7 +334,7 @@ libfuse.
 ```bash
 docker run --rm --device /dev/fuse --cap-add SYS_ADMIN \
   --security-opt apparmor=unconfined \
-  ghcr.io/stachwk/fod-client:3.4.659 fod-container-preflight --runtime
+  ghcr.io/stachwk/fod-client:3.5.22 fod-container-preflight --runtime
 ```
 
 The preflight checks `/dev/fuse` visibility and container permissions. If

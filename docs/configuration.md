@@ -3,8 +3,8 @@
 [Home](../README.md) · [Katalog parametrów (PL)](parameters.pl.md) · [Profile (PL)](profiles.pl.md)
 
 This guide describes the user-facing settings checked against FOD source
-version **3.5.10** on **2026-12-10**. The exact client image verified in GHCR
-remains **3.4.659**; see the [Docker guide](docker-ghcr.md) for the
+version **3.5.10** on **2026-12-10**. The published client image **3.5.22** was verified on 2026-12-15.
+The FUSE worker settings below were updated for this release; see the [Docker guide](docker-ghcr.md) for the
 published-image status. The maintained, password-safe example is
 [`fod_config.example.ini`](../examples/fod_config.example.ini).
 
@@ -101,7 +101,7 @@ requirements.
 
 | Parameter | Program fallback | Example INI | Effect |
 | --- | --- | --- | --- |
-| `fuse_event_threads` | 1 | 8 | More callback workers permit greater concurrency, subject to admission limits. |
+| `fuse_event_threads` | 8 | 8 | More callback workers permit greater concurrency, subject to admission limits. |
 | `write_flush_threshold_bytes` | 0 | 67108864 (64 MiB) | Zero disables threshold-triggered flushing, not normal flush/fsync handling. |
 | `copy_dedupe_min_blocks` | 0 | 16 | Zero behaves as one block when the copy deduplication optimization is enabled. |
 | `lock_poll_interval_seconds` | 0.05 s | 0.1 s | Shorter waits increase polling frequency and database load. Must be positive. |
@@ -215,8 +215,10 @@ overrides.
 
 Environment override: `FOD_FUSE_EVENT_THREADS`.
 
-Number of `fuser` event-loop workers. Valid range: `1..=256`. The example INI
-sets this to `8`; if the key is omitted, the runtime fallback is `1`.
+Number of `fuser` event-loop workers. Since FOD 3.5.21, the valid range
+is `2..=256`; both the fallback and example value are `8`. Single-worker
+configurations are rejected. Finite worker saturation remains possible.
+Changing this setting requires a remount.
 
 ### `fuse_clone_fd`
 
@@ -334,7 +336,7 @@ mount. Leave the key commented out or set it to zero.
 
 ## Whole-file copy prerequisites
 
-The PostgreSQL-coordinated `fod-copy` workflow requires all live mounts sharing the filesystem to use strict cross-mount direct I/O. Use `cross_mount_strict_reads=true` consistently for participating mounts; otherwise copy begin fails closed. The destination must have no competing open handles. While the copy is active, other handles/mounts receive `EBUSY` for content and metadata operations, and strict-mode `mmap` is unavailable. The source version documents schema 44; the exact published image tag shown in this guide is older, so verify availability of this feature in your installed build. See [architecture](architecture.md#whole-file-copy-and-recovery).
+The PostgreSQL-coordinated `fod-copy` workflow requires all live mounts sharing the filesystem to use strict cross-mount direct I/O. Use `cross_mount_strict_reads=true` consistently for participating mounts; otherwise copy begin fails closed. The destination must have no competing open handles. While the copy is active, other handles/mounts receive `EBUSY` for content and metadata operations, and strict-mode `mmap` is unavailable. The current release uses schema 44; verify the feature requirements in your installed build. See [architecture](architecture.md#whole-file-copy-and-recovery).
 
 ## Cross-mount reads, degraded mode and hang guard
 

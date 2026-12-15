@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Polski](parameters.pl.md) · [Configuration guide](configuration.md)
 
-Source **3.5.10**, schema **44**, checked 2026-12-10. Covers every active and optional key in the [example INI](../examples/fod_config.example.ini), not internal test controls. Fallback means no overriding value; example values are not universal optima. — means no explicit value; a parenthesized value after — is a commented example. Change one setting at a time and measure latency, throughput, memory, connections and durability. Plan a controlled remount for startup-only changes. Selected runtime settings also have a PostgreSQL-backed live-change mechanism; see the configuration guide.
+Source **3.5.10**, schema **44**, checked 2026-12-10; FUSE worker contract updated for 3.5.22 on 2026-12-15. Covers every active and optional key in the [example INI](../examples/fod_config.example.ini), not internal test controls. Fallback means no overriding value; example values are not universal optima. — means no explicit value; a parenthesized value after — is a commented example. Change one setting at a time and measure latency, throughput, memory, connections and durability. Plan a controlled remount for startup-only changes. Selected runtime settings also have a PostgreSQL-backed live-change mechanism; see the configuration guide.
 
 ## Value syntax and precedence
 
@@ -192,9 +192,9 @@ Selects the supported Rust FUSE frontend. Do not assume false selects an availab
 
 ### `fuse_event_threads`
 
-**Fallback:** `1` · **Example:** `8` · **Range / type:** 1–256 · **ENV:** `FOD_FUSE_EVENT_THREADS`
+**Fallback:** `8` · **Example:** `8` · **Range / type:** 2–256 · **ENV:** `FOD_FUSE_EVENT_THREADS`
 
-Callback worker count. More threads may improve concurrency but increase contention and resource use. Coordinate with logical task limits and pool size; restart mount.
+Callback worker count. Since 3.5.21, one worker is rejected. Finite worker saturation remains possible. More threads may improve concurrency but increase contention and resource use. Coordinate with logical task limits and pool size; restart mount.
 
 ### `fuse_clone_fd`
 

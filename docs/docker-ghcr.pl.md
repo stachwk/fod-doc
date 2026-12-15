@@ -6,33 +6,35 @@ oddzielają więc serwer bazy od kontenera FUSE.
 
 ## Obrazy i wersje
 
-Na dzień 2026-12-07 w dokumentacji zweryfikowanym zestawem tagów pozostaje:
+Klient FOD **3.5.22** został opublikowany i zweryfikowany w GHCR 15 grudnia 2026 r.
+Architektura amd64, prywatna libpq 18.7, statyczna libfuse 3.18.3.
+Digest manifestu klienta: `sha256:1b51d3eb12cce2f1436c421e2145092f7673aca339c9bd9aff197e768c0fe6ec`.
+
+Zalecane dokładne tagi:
 
 ```text
-ghcr.io/stachwk/fod-client:3.4.659
+ghcr.io/stachwk/fod-client:3.5.22
 ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
-Źródła FOD **3.4.676** wymagają schematu bazy **44**. Tag obrazu klienta **3.4.659** to ostatni zweryfikowany na potrzeby tych przykładów; nie dowodzi dostępności obrazu 3.4.676 ani jego zgodności z nowszym schematem. Przed aktualizacją sprawdź wersję uruchamianego klienta, stan schematu i kopię zapasową. Nie zakładaj, że wersja źródeł jest wersją opublikowanego obrazu.
+FOD **3.5.22** wymaga schematu bazy **44**. Opublikowany obraz odpowiada wersji wydania. Przed aktualizacją sprawdź wersję uruchamianego klienta, stan schematu i kopię zapasową. Nie zakładaj, że wersja źródeł jest wersją opublikowanego obrazu.
 
-Tag `3.4.659` jest zweryfikowanym dokładnym wydaniem klienta. Zawiera kod FOD
-3.4.659 oraz libfuse 3.18.3. Do powtarzalnych wdrożeń przypnij dokładny tag.
-Tag `fod-client:3.4` jest zmiennym aliasem serii i może wskazywać nowsze
-wydanie.
+Do powtarzalnych wdrożeń przypnij dokładny tag lub digest.
+Tagi serii, np. `fod-client:3.5`, są zmiennymi aliasami; sprawdź wersję przed wdrożeniem.
 
-Obraz `3.4.659` zawiera poprawkę hang guarda: sondy `statfs` działają również,
+Od FOD 3.4.659 dostępna jest poprawka hang guarda: sondy `statfs` działają również,
 gdy kontener nie widzi hostowego `fusectl`. Nie traktuj samego aliasu serii
 ani lokalnej wersji źródeł jako dowodu wersji już uruchomionego kontenera;
 sprawdź wersję procesu FOD po starcie.
 
-Oba pakiety są publiczne, więc zwykłe pobranie nie wymaga `docker login`:
+Dostęp zależy od uprawnień pakietów. Pobierz obrazy:
 
 ```bash
-docker pull ghcr.io/stachwk/fod-client:3.4.659
+docker pull ghcr.io/stachwk/fod-client:3.5.22
 docker pull ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
-Jeśli pakiet w przyszłości będzie wymagał uwierzytelnienia, zaloguj się do
+Jeśli pakiet wymaga uwierzytelnienia, zaloguj się do
 `ghcr.io` tokenem GitHub z prawem odczytu pakietów. Nie umieszczaj tokenu w
 Compose ani w pliku INI.
 
@@ -45,7 +47,7 @@ produkcyjnymi. Zobacz [bezpieczeństwo](security.pl.md). Przed wdrożeniem
 sprawdź manifesty i architekturę hosta:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/stachwk/fod-client:3.4.659
+docker buildx imagetools inspect ghcr.io/stachwk/fod-client:3.5.22
 docker buildx imagetools inspect ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
@@ -462,7 +464,7 @@ Sprawdź wersję statycznie dołączoną do binarki FOD oraz helpera dostępnego
 tym samym obrazie:
 
 ```bash
-docker run --rm ghcr.io/stachwk/fod-client:3.4.659 /bin/sh -c \
+docker run --rm ghcr.io/stachwk/fod-client:3.5.22 /bin/sh -c \
   '/usr/bin/fod-rust-fuse --version; fusermount3 --version'
 ```
 
@@ -477,7 +479,7 @@ docker run --rm \
   --device /dev/fuse \
   --cap-add SYS_ADMIN \
   --security-opt apparmor=unconfined \
-  ghcr.io/stachwk/fod-client:3.4.659 \
+  ghcr.io/stachwk/fod-client:3.5.22 \
   fod-container-preflight --runtime
 ```
 
