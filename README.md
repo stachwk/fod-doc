@@ -13,6 +13,82 @@ PostgreSQL through FUSE. Applications use a mounted directory instead of
 implementing SQL-based file storage themselves. PostgreSQL coordinates
 shared filesystem operations across FOD clients.
 
+## What is FOD?
+
+FOD is designed for situations where files need to be managed as part of
+a database-backed storage infrastructure, but applications still expect
+a conventional filesystem. It bridges those two worlds: applications
+work with files and directories, while PostgreSQL maintains persistent
+file contents, metadata and shared coordination state.
+
+For example, an application that saves a report to a mounted directory
+does not have to serialize that report into its own database table.
+It can use ordinary Linux file operations through FUSE. A second Linux
+host connected to the same FOD filesystem can access the shared resource
+according to the filesystem's permissions and consistency rules.
+
+The database is the authoritative storage layer, not merely a catalogue
+of files that live on an unrelated disk. This makes PostgreSQL backup,
+recovery, replication and administration relevant to the file data itself.
+
+FOD is aimed at Linux users, developers, administrators and technical
+teams who want centralized storage without requiring every application
+to implement a database-specific file interface.
+
+## How does it work?
+
+```text
+Linux workstation       Processing server       Linux application host
+        |                       |                         |
+     FOD/FUSE                FOD/FUSE                  FOD/FUSE
+        |                       |                         |
+        +-----------------------+-------------------------+
+                                |
+                    PostgreSQL primary
+               file data | metadata | coordination
+                        /                 \
+             optional standby       managed backup / WAL
+```
+
+Each client exposes a mount such as `/mnt/fod`. PostgreSQL stores the
+persistent state and coordinates conflicting operations across hosts.
+FOD can buffer writes and cache reads locally to reduce database
+round trips; buffered data is not necessarily durable until the required
+synchronization and commit have completed. Read visibility depends on the
+chosen cache and consistency settings.
+
+The database server can run on a different machine from the applications.
+Administrators can maintain that server and its storage independently of
+the mounting clients. Standby replication, backups and recovery are
+configured separately; they are not automatically enabled by mounting FOD.
+
+## Why use PostgreSQL to store files?
+
+- **One authoritative resource.** Multiple Linux computers can work with
+  the same filesystem instead of maintaining independently synchronized
+  copies. Shared write ownership and conflicts are coordinated centrally.
+- **Familiar application interface.** Programs that use supported Linux
+  filesystem operations can work with ordinary paths. They do not need
+  to implement their own BLOB storage or database-specific file protocol.
+- **Database-oriented data protection.** The committed state of stored
+  files and metadata can be included in PostgreSQL backup and recovery
+  procedures. A separate restored instance can be used to inspect and
+  recover an earlier collection, subject to the available backup and WAL.
+- **Separation of compute and storage.** Processing jobs can run on
+  different hosts while maintaining a common repository of input files
+  and completed outputs.
+- **Operational visibility.** Administrators can investigate filesystem
+  performance together with database connections, transactions, locks,
+  WAL, checkpoints and disk usage.
+- **Controlled consolidation.** The optional indexing workflow can
+  catalogue existing accessible file collections, identify identical
+  content and plan imports without deleting the original files.
+
+These are architectural benefits, not claims that database-backed I/O
+is always faster, more compact or more reliable than conventional storage.
+The result depends on the application, network, PostgreSQL deployment and
+operational procedures.
+
 ## What can FOD help you do?
 
 | Your need | How FOD helps |
@@ -33,6 +109,99 @@ universal local filesystem replacement, an offline synchronization service
 or an automatic multi-primary HA solution.
 
 [Read the detailed use-case guide](docs/use-cases.md) for ten scenarios, example workflows, comparisons with NFS/SMB, S3 and local disks, and limitations. These are possible uses, not certified application deployments.
+
+## Practical examples
+
+### A shared archive for several computers
+
+A user has documents, scans and photos scattered across several disks
+and computers. The optional fod-indexer can catalogue accessible
+sources and identify duplicate content. After reviewing an import plan,
+the user can consolidate selected files in FOD while keeping the
+original collections intact. The new archive can be mounted on several
+Linux computers. It is not a photo gallery or document management system;
+those interfaces may be provided by separate applications.
+
+### A repository for automated processing
+
+One host collects data and places inputs in a shared directory.
+Another host generates reports, converts documents or runs analyses.
+Completed results are published under agreed names and made available
+to other hosts. Temporary, high-intensity scratch I/O can remain on
+local disks. FOD supplies shared storage, while the application
+coordinates jobs, completion markers, retries and synchronization.
+
+### Recovering a collection after an accidental change
+
+An administrator maintains PostgreSQL backups and WAL archives. After
+an unintended deletion, a suitable recovery point can be restored to
+an isolated database. The recovered filesystem is checked and the
+required files exported without overwriting the active installation.
+This requires a tested backup strategy and compatible PostgreSQL build;
+FOD does not provide automatic file history or immutable backups.
+
+### A file catalogue for other applications
+
+A search or analysis tool can use fod-indexer's versioned JSON interface
+to discover indexed files, metadata and verified source reads. It can
+then perform its own extraction, OCR, classification or AI processing.
+These functions belong to the external application, not FOD itself.
+
+See the [complete use-case guide](docs/use-cases.md) for additional
+scenarios, including replicated deployments and controlled large-file
+copy recovery.
+
+## How does FOD compare to other storage approaches?
+
+| Approach | Main purpose | FOD's distinction |
+| --- | --- | --- |
+| Local ext4 / XFS | Low-latency access to local storage | Persistent state and coordination live in PostgreSQL, accessible to multiple Linux hosts. |
+| NFS / SMB | Conventional network file sharing | FOD is database-backed storage through FUSE, not an NFS or SMB server. |
+| S3 / object storage | Access objects through an object API | FOD exposes Linux file and directory operations rather than an S3 API. |
+| Application-managed BLOB storage | Store binary values through application SQL | Applications can use mounted file paths rather than implement their own storage schema. |
+| File synchronization | Maintain separate copies across machines | FOD clients use one authoritative filesystem rather than reconcile independent copies. |
+
+Use FOD when centralized database administration, shared coordination
+and recovery are important enough to justify database and network
+overhead. Keep a conventional filesystem when local latency, offline
+operation or specific filesystem semantics are the dominant requirements.
+
+## Deployment and runtime at a glance
+
+| Component | FOD 3.5.22 |
+| --- | --- |
+| Client operating system | Linux kernel 6.17.0 or newer; published binaries for x86-64 |
+| Filesystem interface | FUSE, statically linked libfuse 3.18.3 |
+| External mount helper | fusermount3 >= 3.18.2; 3.18.3 verified |
+| Reference database | PostgreSQL 18.7 compiled with 32 KiB pages |
+| FOD filesystem geometry | New filesystems default to 32 KiB logical blocks; existing geometry is preserved |
+| Deployment | Native DEB/RPM or Docker client |
+| Coordination | One authoritative writable PostgreSQL primary; optional physical standbys |
+
+The database page size and FOD logical storage block size are independent.
+The 32 KiB PostgreSQL variant requires a compatible build and data directory.
+Docker does not bypass the host kernel requirement. A package that installs
+successfully does not by itself prove that mounting is supported.
+
+For the distribution matrix and deployment requirements, read
+[Linux installation](docs/linux-installation.md). For configuring
+PostgreSQL, memory budgets and FOD workers, see
+[PostgreSQL 18.7 / 32 KiB tuning](docs/postgresql-tuning.md).
+
+## Important limitations
+
+FOD is not an offline synchronization service, a turnkey NAS appliance,
+a complete POSIX certification, a backup scheduler or an automatic HA
+orchestration system. Direct SQL access to storage internals can bypass
+filesystem permissions; use trusted infrastructure and restricted
+database roles. Do not equate transaction-level coordination with
+atomic multi-file application transactions.
+
+Measure database storage, WAL, backups, network traffic and latency before
+choosing FOD for very large archives or demanding workloads. Database
+files, VM images, writable shared mmap and other specialized applications
+require separate compatibility tests. Avoid reducing durability or
+weakening distributed ownership to obtain higher benchmark throughput.
 
 ## Start here
 
