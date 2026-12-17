@@ -4,7 +4,7 @@
 
 **Scope:** FOD 3.5.22, PostgreSQL 18.7 (32 KiB image), schema 44. This is a **first-install walkthrough** for one x86-64 Linux host, one PostgreSQL primary, and one FOD client using Docker Compose. It is not an upgrade or production deployment procedure.
 
-> **Validation status:** Commands are based on the published `examples/docker-single/` files and the existing Docker guide. This complete walkthrough has **not yet been independently executed on a fresh host**. Do not treat it as a certified deployment.
+> **Validation status:** Commands are based on the published `examples/docker-single/` files and the existing Docker guide. A manual first-install run passed on lt7300 (2026-12-17), but not on an independent clean host. A restart test revealed an unresolved Docker/FUSE mount lifecycle issue. Do not treat it as a certified deployment.
 
 ## 1. Check prerequisites
 
@@ -52,7 +52,7 @@ cd /opt/fod || exit 1
 sudo docker compose config --quiet
 ```
 
-Expect exit code 0. Do not paste the unredacted `docker compose config` output into issue reports; it may contain secrets.
+Expect exit code 0. Note that Compose syntax validation **does not verify** that sample passwords were replaced. Check them locally without printing secrets. Do not paste the unredacted `docker compose config` output into issue reports; it may contain secrets.
 
 ## 4. Prepare a new empty shared mountpoint
 
@@ -62,7 +62,7 @@ sudo find /srv/fod/mount -mindepth 1 -maxdepth 1 -print -quit
 findmnt --mountpoint /srv/fod/mount
 ```
 
-**Stop if the directory contains anything or is already mounted.** For a new empty directory only:
+**Stop if the directory contains anything or is already mounted.** Do not repeat `mount --bind` on an existing mount: it stacks mount layers. Never unmount an active FUSE client. For a new empty directory only:
 
 ```bash
 sudo mount --bind /srv/fod/mount /srv/fod/mount
@@ -77,7 +77,7 @@ Expect `shared` propagation. This bind mount is not persistent across reboot. Us
 ```bash
 cd /opt/fod || exit 1
 sudo docker compose pull
-sudo docker compose up -d primary
+sudo docker compose up -d --wait primary
 sudo docker compose ps
 sudo docker compose exec -T primary psql -X -U foduser -d foddbname -Atqc 'SHOW block_size'
 ```
@@ -99,11 +99,11 @@ Expect exit code 0. If initialization fails, inspect the cause before attempting
 
 ```bash
 cd /opt/fod || exit 1
-sudo docker compose up -d fod
+sudo docker compose up -d --wait fod
 sudo docker compose ps
 sudo docker compose logs --tail=80 fod
 findmnt -T /srv/fod/mount -o TARGET,SOURCE,FSTYPE,PROPAGATION
-sudo docker exec fod-client grep ' /mnt/fod ' /proc/mounts
+sudo docker exec fod-client /bin/sh -c 'awk '\''$2 == "/mnt/fod" && $3 ~ /^fuse/ {found=1} END {exit !found}'\'' /proc/mounts'
 ```
 
 Expect a healthy FOD service, a FUSE mount at `/mnt/fod` inside the container, and a host-visible FUSE mount at `/srv/fod/mount` (not merely the underlying bind mount). **Do not write to the host directory until you verify the FUSE mount.** If the mount exists only in the container, check `rshared` propagation.
@@ -114,7 +114,7 @@ Run only after step 7 succeeds:
 
 ```bash
 sudo docker exec fod-client /bin/sh -c '
-  grep -Fq " /mnt/fod " /proc/mounts || exit 1
+  awk '\''$2 == "/mnt/fod" && $3 ~ /^fuse/ {found=1} END {exit !found}'\'' /proc/mounts || exit 1
   printf "FOD first install verification\n" > /mnt/fod/fod-first-install-check.txt || exit 1
   sync
   sha256sum /mnt/fod/fod-first-install-check.txt
@@ -133,7 +133,11 @@ Expect the verification text and a SHA-256 checksum. This basic smoke test does 
 | PostgreSQL unhealthy | `sudo docker compose logs --tail=100 primary`; connection and block size. |
 | Initialization fails | Credentials, schema state, init logs; do not delete volumes. |
 | FOD mount invisible on host | `rshared`, bind mount, `findmnt`, `/proc/mounts`. |
+| Restart fails with `mkdir /srv/fod/mount: file exists` | Possible stale FUSE mounts with `rshared`. Do not retry blindly; inspect container state, `findmnt --kernel --mountpoint /srv/fod/mount`, and logs. |
+| `Transport endpoint is not connected` | Disconnected FUSE mount after client termination. Do not write to the path; confirm the client is stopped before considering an unmount. |
 | Permission denied | `allow_other=false`, UID/GID and file permissions; do not use `chmod 777`. |
+
+**Restart caveat (observed on lt7300, 2026-12-17):** `docker compose restart fod` failed with `mkdir /srv/fod/mount: file exists` and left disconnected propagated FUSE mounts on the host. Only after confirming the client had exited, one controlled `umount /srv/fod/mount` removed the related FUSE entries; `docker compose start fod` restored the mount with matching SHA-256. This is a **single recovery observation**, not a generic automated cleanup recipe. Inspect mount topology and ensure no active client before unmounting. Do not use lazy unmount, delete PostgreSQL volumes, or rerun initialization. Root cause remains unconfirmed. Keep `rshared` for container-to-host FUSE propagation; `rslave` is not a drop-in replacement.
 
 See [troubleshooting](troubleshooting.md), [security](security.md), and [backup/recovery](backup-recovery.md).
 
