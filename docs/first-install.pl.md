@@ -4,7 +4,7 @@
 
 **Zakres:** FOD 3.5.22, PostgreSQL 18.7 (obraz 32 KiB), schemat 44. Jest to **instrukcja pierwszego uruchomienia** na pojedynczym hoście Linux x86-64, z jednym PostgreSQL primary i klientem FOD w Docker Compose. Nie służy do aktualizacji istniejącej bazy ani do wdrożenia produkcyjnego.
 
-> **Status weryfikacji:** polecenia opracowano na podstawie opublikowanych plików `examples/docker-single/` i istniejącej instrukcji Docker. Scenariusz przeszedł ręczny test pierwszego uruchomienia na lt7300 (2026-12-17), ale nie na niezależnym czystym hoście. Test restartu wykazał nierozwiązany problem montowania Docker/FUSE; nie jest to certyfikowana instalacja. Nie należy traktować go jako certyfikowanej instalacji.
+> **Status weryfikacji:** polecenia opracowano na podstawie opublikowanych plików `examples/docker-single/` i istniejącej instrukcji Docker. Scenariusz przeszedł ręczny test pierwszego uruchomienia na lt7300 (2026-12-17), ale nie na niezależnym czystym hoście. Test restartu wykazał nierozwiązany problem montowania Docker/FUSE; nie jest to certyfikowana instalacja.
 
 ## 1. Sprawdź wymagania
 
