@@ -103,7 +103,7 @@ sudo docker compose up -d --wait fod
 sudo docker compose ps
 sudo docker compose logs --tail=80 fod
 findmnt -T /srv/fod/mount -o TARGET,SOURCE,FSTYPE,PROPAGATION
-sudo docker exec fod-client /bin/sh -c 'awk '\''$2 == "/mnt/fod" && $3 ~ /^fuse/ {found=1} END {exit !found}'\'' /proc/mounts'
+sudo docker exec fod-client /bin/sh -c 'grep -Eq "^[^ ]+ /mnt/fod fuse" /proc/mounts'
 ```
 
 Expect a healthy FOD service, a FUSE mount at `/mnt/fod` inside the container, and a host-visible FUSE mount at `/srv/fod/mount` (not merely the underlying bind mount). **Do not write to the host directory until you verify the FUSE mount.** If the mount exists only in the container, check `rshared` propagation.
@@ -114,7 +114,7 @@ Run only after step 7 succeeds:
 
 ```bash
 sudo docker exec fod-client /bin/sh -c '
-  awk '\''$2 == "/mnt/fod" && $3 ~ /^fuse/ {found=1} END {exit !found}'\'' /proc/mounts || exit 1
+  grep -Eq "^[^ ]+ /mnt/fod fuse" /proc/mounts || exit 1
   printf "FOD first install verification\n" > /mnt/fod/fod-first-install-check.txt || exit 1
   sync
   sha256sum /mnt/fod/fod-first-install-check.txt
