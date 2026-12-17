@@ -215,7 +215,7 @@ weakening distributed ownership to obtain higher benchmark throughput.
 For database configuration and joint FOD tuning, see [PostgreSQL 18.7 / 32 KiB tuning](docs/postgresql-tuning.md).
 
 For operational guidance, see [Troubleshooting](docs/troubleshooting.md) and
-[Backup and recovery](docs/backup-recovery.md) · [Monitoring](docs/monitoring.md) · [Security](docs/security.md) · [Upgrades and migrations](docs/upgrades.md).
+[Backup and recovery](docs/backup-recovery.md) · [Monitoring](docs/monitoring.md) · [Security](docs/security.md) · [Step-by-step upgrade](docs/upgrade-walkthrough.md) · [Upgrades and migrations](docs/upgrades.md).
 
 Start with an isolated single-primary deployment and non-critical files.
 Validate application compatibility, permissions, backup/restore and recovery
