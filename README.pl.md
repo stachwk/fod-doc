@@ -214,7 +214,7 @@ w celu uzyskania lepszego wyniku wydajnościowego.
 | Krok | Przewodnik |
 | --- | --- |
 | 1. Poznaj działanie | [Architektura](docs/architecture.pl.md) |
-| 2. Uruchom pierwszą instancję | [Wymagania Linux i pakiety natywne](docs/linux-installation.pl.md) · [Docker i GHCR](docs/docker-ghcr.pl.md) |
+| 2. Uruchom pierwszą instancję | **[Instalacja krok po kroku](docs/first-install.pl.md)** · [Wymagania Linux i pakiety natywne](docs/linux-installation.pl.md) · [Docker i GHCR](docs/docker-ghcr.pl.md) |
 | 3. Zrozum ustawienia | [Katalog parametrów (PL)](docs/parameters.pl.md) · [Konfiguracja (EN)](docs/configuration.md) |
 | 4. Przygotuj INI | [Przykładowy plik INI](examples/fod_config.example.ini) · [Profile konfiguracji](docs/profiles.pl.md) |
 
