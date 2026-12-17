@@ -208,7 +208,7 @@ weakening distributed ownership to obtain higher benchmark throughput.
 | Step | Guide |
 | --- | --- |
 | 1. Understand the system | [Architecture](docs/architecture.md) |
-| 2. Install a first instance | [Linux requirements and native packages](docs/linux-installation.md) · [Docker and GHCR](docs/docker-ghcr.md) |
+| 2. Install a first instance | **[Step-by-step first installation](docs/first-install.md)** · [Linux requirements and native packages](docs/linux-installation.md) · [Docker and GHCR](docs/docker-ghcr.md) |
 | 3. Understand settings | [Runtime configuration](docs/configuration.md) · [Parameter reference](docs/parameters.md) |
 | 4. Prepare your INI | [Example configuration](examples/fod_config.example.ini) · [Configuration profiles](docs/profiles.md) |
 
