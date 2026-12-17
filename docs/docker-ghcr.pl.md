@@ -8,23 +8,23 @@ Zobacz [zgodność hosta Linux](linux-installation.pl.md) i
 
 ## Obrazy i wersje
 
-Klient FOD **3.5.22** został opublikowany i zweryfikowany w GHCR 15 grudnia 2026 r.
-Architektura amd64, prywatna libpq 18.7, statyczna libfuse 3.18.3.
-Digest manifestu klienta: `sha256:1b51d3eb12cce2f1436c421e2145092f7673aca339c9bd9aff197e768c0fe6ec`.
+Klient FOD **3.5.27** został opublikowany w GHCR 17 grudnia 2026 r. Preflight
+obrazu zakończył się powodzeniem na amd64; nie wykonano testu zamontowanego
+systemu plików. Prywatna libpq 18.7, statyczna libfuse 3.18.3.
+Digest manifestu klienta: `sha256:e450210a91a314b0d251481f004b5d9983a98d02732d816f8996876c62017b59`.
 
 Zalecane dokładne tagi:
 
 ```text
-ghcr.io/stachwk/fod-client:3.5.22
+ghcr.io/stachwk/fod-client:3.5.27
 ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
-FOD **3.5.22** wymaga schematu bazy **44**. Opublikowany obraz odpowiada wersji wydania. Przed aktualizacją sprawdź wersję uruchamianego klienta, stan schematu i kopię zapasową. Nie zakładaj, że wersja źródeł jest wersją opublikowanego obrazu.
+Obraz klienta 3.5.27 zbudowano ze źródeł FOD 3.5.27, których kontrakt schematu bazy to **44**. Preflight obrazu nie sprawdza zamontowanego wdrożenia. Przed aktualizacją sprawdź wersję klienta, stan schematu i kopię zapasową.
 
-Przykłady Compose są zaktualizowane dla klienta FOD 3.5.25 i wymagają jego
-zachowania. W tej wersji przewodnika 3.5.25 jest lokalnym, nieopublikowanym
-buildem; najnowszym opublikowanym klientem pozostaje 3.5.22. Nie używaj nowych
-przykładów przed opublikowaniem i weryfikacją obrazu 3.5.25.
+Przykłady Compose używają opublikowanego klienta FOD 3.5.27. Tag `3.5` jest
+zmiennym aliasem wskazującym obecnie ten sam manifest; do powtarzalnych
+wdrożeń używaj dokładnego tagu wersji lub digestu.
 
 Do powtarzalnych wdrożeń przypnij dokładny tag lub digest.
 Tagi serii, np. `fod-client:3.5`, są zmiennymi aliasami; sprawdź wersję przed wdrożeniem.
@@ -37,7 +37,7 @@ sprawdź wersję procesu FOD po starcie.
 Dostęp zależy od uprawnień pakietów. Pobierz obrazy:
 
 ```bash
-docker pull ghcr.io/stachwk/fod-client:3.5.22
+docker pull ghcr.io/stachwk/fod-client:3.5.27
 docker pull ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
@@ -54,7 +54,7 @@ produkcyjnymi. Zobacz [bezpieczeństwo](security.pl.md). Przed wdrożeniem
 sprawdź manifesty i architekturę hosta:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/stachwk/fod-client:3.5.22
+docker buildx imagetools inspect ghcr.io/stachwk/fod-client:3.5.27
 docker buildx imagetools inspect ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
@@ -494,7 +494,7 @@ Sprawdź wersję statycznie dołączoną do binarki FOD oraz helpera dostępnego
 tym samym obrazie:
 
 ```bash
-docker run --rm ghcr.io/stachwk/fod-client:3.5.22 /bin/sh -c \
+docker run --rm ghcr.io/stachwk/fod-client:3.5.27 /bin/sh -c \
   '/usr/bin/fod-rust-fuse --version; fusermount3 --version'
 ```
 
@@ -509,7 +509,7 @@ docker run --rm \
   --device /dev/fuse \
   --cap-add SYS_ADMIN \
   --security-opt apparmor=unconfined \
-  ghcr.io/stachwk/fod-client:3.5.22 \
+  ghcr.io/stachwk/fod-client:3.5.27 \
   fod-container-preflight --runtime
 ```
 

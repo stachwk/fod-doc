@@ -223,19 +223,20 @@ before using important data. A standby does not replace a backup.
 
 ## Documentation applicability
 
-Current published release: **FOD 3.5.22** (2026-12-15), schema **44**.
-The exact client image `ghcr.io/stachwk/fod-client:3.5.22` was pulled and
-verified. Configuration and architecture guidance retains its earlier
-validation scope except for explicitly updated settings. The examples use PostgreSQL
-image `ghcr.io/stachwk/postgres-18-fod-32k:18.7`. Check the image tags before
-deployment and pin exact tags for repeatable installations.
+Current source and native-package release: **FOD 3.5.22** (2026-12-15), schema **44**.
+The separately published client image is **3.5.27** (2026-12-17), manifest digest
+`sha256:e450210a91a314b0d251481f004b5d9983a98d02732d816f8996876c62017b59`.
+Its image-only build preflight passed; a mounted deployment test has not been
+performed. Native packages remain at 3.5.22. The examples use PostgreSQL image
+`ghcr.io/stachwk/postgres-18-fod-32k:18.7`. Check tags before deployment and pin
+exact tags for repeatable installations.
 
 Default values and supported behavior may change between FOD releases. When
 upgrading, review the configuration example shipped for the target release.
 
 ## Current capabilities and limits
 
-FOD **3.5.22** uses PostgreSQL schema **44** and supports PostgreSQL-coordinated whole-file copying with explicit resume/abandon behavior; see [architecture](docs/architecture.md#whole-file-copy-and-recovery). It supports an optional byte budget for the process-local recent-write cache; the setting and its limits are described in the [configuration guide](docs/configuration.md#buffering-and-cache-settings). The published 3.5.22 image includes static libfuse 3.18.3 and private libpq 18.7. Since 3.5.21, the FUSE worker default is 8 and the accepted range is 2–256; explicit single-worker settings are rejected.
+FOD **3.5.22** uses PostgreSQL schema **44** and supports PostgreSQL-coordinated whole-file copying with explicit resume/abandon behavior; see [architecture](docs/architecture.md#whole-file-copy-and-recovery). It supports an optional byte budget for the process-local recent-write cache; the setting and its limits are described in the [configuration guide](docs/configuration.md#buffering-and-cache-settings). The 3.5.27 client image includes static libfuse 3.18.3 and private libpq 18.7. Since 3.5.21, the FUSE worker default is 8 and the accepted range is 2–256; explicit single-worker settings are rejected.
 
 [Release and native packages](https://github.com/stachwk/fod/releases/tag/v3.5.22) (repository access required): DEB amd64 built and installation-tested on Ubuntu 25.10 (glibc >= 2.39), RPM EL9 x86_64 built and installation-tested on Rocky Linux 9, with SHA256SUMS. Native packages require a compatible external fusermount3 helper (3.18.3 verified) and Linux >= 6.17. Ubuntu 25.10 is the build/test environment, not a recommended new deployment (EOL). Rocky 9's stock kernel is below the FOD minimum. See [Docker installation](docs/docker-ghcr.md) for the image digest and runtime requirements.
 
