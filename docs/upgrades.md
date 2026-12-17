@@ -3,9 +3,10 @@
 [Home](../README.md) · [Polski](upgrades.pl.md) · [Backup and recovery](backup-recovery.md)
 
 Baseline: FOD source 3.4.676, schema 44. Verify the installed and target
-releases independently. The latest published client image is 3.5.27 (schema
-contract 44); its image-only preflight passed, but mounted upgrade compatibility
-has not been tested.
+releases independently. The latest published client image is 3.5.28 (schema
+contract 44); image-only preflight passed. The 3.5.27 client passed a controlled
+mounted restart and SHA-256 persistence check; 3.5.28 has not had a mounted
+deployment test.
 This does not establish mixed-version compatibility. Since 3.5.21,
 replace explicit single-worker FUSE configurations before upgrading.
 

@@ -8,19 +8,21 @@ See [Linux host compatibility](linux-installation.md) and
 
 ## Verified image versions
 
-FOD client **3.5.27** was published in GHCR on **2026-12-17**. The image-only
+FOD client **3.5.28** was published in GHCR on **2026-12-18**. The image-only
 build preflight passed for amd64. Private libpq 18.7, static libfuse 3.18.3.
-Client manifest digest: `sha256:e450210a91a314b0d251481f004b5d9983a98d02732d816f8996876c62017b59`.
+Client manifest digest: `sha256:328fafa639fbf23e887722ebce85fc9941ea2910cf969ae46b00fbd6a4c94f59`.
+The 3.5.27 client passed a controlled mounted restart and SHA-256 persistence
+check; 3.5.28 has not yet had a mounted deployment test.
 The examples use PostgreSQL image `ghcr.io/stachwk/postgres-18-fod-32k:18.7`.
 
 ```text
-ghcr.io/stachwk/fod-client:3.5.27
+ghcr.io/stachwk/fod-client:3.5.28
 ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
-**Source/image compatibility:** the 3.5.27 client is built from FOD 3.5.27 sources, whose database schema contract is 44. The image-only preflight does not validate a mounted deployment. Verify the running database and take an appropriate backup before an intentional upgrade.
+**Source/image compatibility:** the 3.5.28 client is built from FOD 3.5.28 sources, whose database schema contract is 44. The image-only preflight does not validate a mounted deployment. Verify the running database and take an appropriate backup before an intentional upgrade.
 
-The Compose examples use the published FOD client image 3.5.27. The tag `3.5`
+The Compose examples use the published FOD client image 3.5.28. The tag `3.5`
 is a moving alias for the same manifest at publication time; use the exact
 version tag or digest for repeatable deployments.
 
@@ -32,7 +34,7 @@ block size. Do not substitute the stock `postgres:18` image when 32 KiB pages
 are required.
 
 ```bash
-docker pull ghcr.io/stachwk/fod-client:3.5.27
+docker pull ghcr.io/stachwk/fod-client:3.5.28
 docker pull ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
@@ -45,7 +47,7 @@ templates. Review [security and hardening](security.md) first. Check registry
 manifests for the host architecture before deployment:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/stachwk/fod-client:3.5.27
+docker buildx imagetools inspect ghcr.io/stachwk/fod-client:3.5.28
 docker buildx imagetools inspect ghcr.io/stachwk/postgres-18-fod-32k:18.7
 ```
 
@@ -350,7 +352,7 @@ For connection, schema, permission, capacity and recovery issues, see the
 Check the client binary and helper inside the FOD image:
 
 ```bash
-docker run --rm ghcr.io/stachwk/fod-client:3.5.27 /bin/sh -c \
+docker run --rm ghcr.io/stachwk/fod-client:3.5.28 /bin/sh -c \
   '/usr/bin/fod-rust-fuse --version; fusermount3 --version'
 ```
 
@@ -361,7 +363,7 @@ libfuse.
 ```bash
 docker run --rm --device /dev/fuse --cap-add SYS_ADMIN \
   --security-opt apparmor=unconfined \
-  ghcr.io/stachwk/fod-client:3.5.27 fod-container-preflight --runtime
+  ghcr.io/stachwk/fod-client:3.5.28 fod-container-preflight --runtime
 ```
 
 The preflight checks `/dev/fuse` visibility and container permissions. If
