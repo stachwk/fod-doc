@@ -227,8 +227,10 @@ findmnt -T /srv/fod/mount
 The example publishes PostgreSQL on `127.0.0.1:55441`. Do not expose it on
 all host interfaces without a deliberate firewall and TLS configuration.
 `fod-init` initializes FOD with 32,768-byte storage blocks; this is separate
-from PostgreSQL's 32 KiB `BLCKSZ`. Verify the exact mountpoint and FUSE filesystem type (not merely the
-underlying bind mount) before using it. Run the following only on disposable
+from PostgreSQL's 32 KiB `BLCKSZ`. Verify the exact mountpoint and FUSE
+filesystem type/source (not merely the underlying bind mount) before using it.
+The Compose healthcheck matches `FSTYPE=fuse` and `SOURCE=fod`. Run the
+following only on disposable
 data after confirming the intended mount identity:
 
 ```bash

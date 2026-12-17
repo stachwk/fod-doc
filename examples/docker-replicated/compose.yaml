@@ -125,7 +125,7 @@ services:
       - -o
       - ini=/etc/fod/fod.ini,role=auto,selinux=off,acl=off
     healthcheck:
-      test: [CMD-SHELL, "grep -Fq ' /mnt/fod ' /proc/mounts"]
+      test: [CMD-SHELL, "findmnt -rn -M /mnt/fod -o FSTYPE,SOURCE | grep -E '^fuse[[:space:]]+fod$'"]
       interval: 3s
       timeout: 5s
       retries: 30

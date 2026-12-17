@@ -331,7 +331,8 @@ findmnt -T /srv/fod/mount
 ```
 
 Test zapisu wykonuj tylko na danych testowych po potwierdzeniu tożsamości
-właściwego montowania FUSE, nie samego katalogu lub bind mounta:
+właściwego montowania FUSE, nie samego katalogu lub bind mounta. Healthcheck
+Compose sprawdza `FSTYPE=fuse` i `SOURCE=fod`:
 
 ```bash
 if findmnt -rn -T /srv/fod/mount -o TARGET,FSTYPE | grep -Eq '^/srv/fod/mount fuse(3|[.].*)?$'; then
