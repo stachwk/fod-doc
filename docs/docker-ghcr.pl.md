@@ -21,10 +21,10 @@ ghcr.io/stachwk/postgres-18-fod-32k:18.7
 
 FOD **3.5.22** wymaga schematu bazy **44**. Opublikowany obraz odpowiada wersji wydania. Przed aktualizacją sprawdź wersję uruchamianego klienta, stan schematu i kopię zapasową. Nie zakładaj, że wersja źródeł jest wersją opublikowanego obrazu.
 
-Przykłady Compose są zaktualizowane dla klienta FOD 3.5.24 i wymagają jego
-zachowania. W tej wersji przewodnika 3.5.24 jest lokalnym, nieopublikowanym
+Przykłady Compose są zaktualizowane dla klienta FOD 3.5.25 i wymagają jego
+zachowania. W tej wersji przewodnika 3.5.25 jest lokalnym, nieopublikowanym
 buildem; najnowszym opublikowanym klientem pozostaje 3.5.22. Nie używaj nowych
-przykładów przed opublikowaniem i weryfikacją obrazu 3.5.24.
+przykładów przed opublikowaniem i weryfikacją obrazu 3.5.25.
 
 Do powtarzalnych wdrożeń przypnij dokładny tag lub digest.
 Tagi serii, np. `fod-client:3.5`, są zmiennymi aliasami; sprawdź wersję przed wdrożeniem.
@@ -455,10 +455,16 @@ cyklu życia przed zwykłym `umount` nieaktywnej warstwy. Blokada sesji frontend
 i startu zapobiega wyścigowi z równoległym uruchomieniem kontenera. Przy
 surowym Compose zatrzymaj całe wdrożenie i zweryfikuj dokładną tożsamość sesji
 oraz stos mountów przed jakąkolwiek naprawą; jeśli stan jest niejednoznaczny,
-pozostaw mounty bez zmian i skontaktuj się z administratorem. Sprawdź punkt:
+pozostaw mounty bez zmian i skontaktuj się z administratorem. Odzyskiwanie
+sprawdza identyfikatory rodziców mountów i dokładną tożsamość sesji. Może
+usunąć liniowy łańcuch zawierający zweryfikowaną sesję FUSE i warstwy bindu
+hosta. Po zwykłym `umount` Linux może zmienić rodziców pozostałych wpisów, ale
+ich system plików, urządzenie, źródło, root i grupa propagacji muszą pozostać
+zgodne. Nowy wpis, rozgałęzienie lub zmiana tożsamości zatrzymuje odzyskiwanie.
+Sprawdź punkt:
 
 Osierocone mounty FOD 3.5.23 i starszych mają ogólne źródło `fod` i nie używają
-wspólnej blokady startu. FOD 3.5.24 celowo odmawia ich automatycznego
+wspólnej blokady startu. FOD 3.5.25 celowo odmawia ich automatycznego
 odmontowania; pozostaw taki mount bez zmian do kontrolowanej migracji przez
 administratora. Nowe zarządzane wdrożenia używają ścieżki i źródła przypisanych
 do konkretnej bazy.

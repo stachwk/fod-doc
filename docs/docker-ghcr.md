@@ -20,10 +20,10 @@ ghcr.io/stachwk/postgres-18-fod-32k:18.7
 
 **Source/image compatibility:** FOD 3.5.22 requires database schema 44. The published image matches the release. Verify the installed image's own schema compatibility and take an appropriate backup before an intentional upgrade; do not assume that source and published image versions match.
 
-The Compose examples are updated for FOD client 3.5.24 and require that exact
-client behavior. At this guide revision, 3.5.24 is a local, unpublished build;
+The Compose examples are updated for FOD client 3.5.25 and require that exact
+client behavior. At this guide revision, 3.5.25 is a local, unpublished build;
 the latest published client remains 3.5.22. Do not use the updated examples
-until the matching 3.5.24 image is published and verified.
+until the matching 3.5.25 image is published and verified.
 
 Use exact image tags for repeatable deployments. Series tags such as `3.5` are
 moving aliases; verify the image version before deployment. A FOD source version does not prove that a matching image has
@@ -394,10 +394,15 @@ ordinary `umount` of a stale layer. A frontend/startup session lock prevents a
 concurrent container start from racing that check. Raw Compose users must stop
 the complete deployment and verify the exact session identity and mount stack
 before taking any recovery action; if any part is ambiguous, leave mounts
-untouched and contact the operator. Inspect the mount with:
+untouched and contact the operator. Recovery checks mount parent IDs and the
+exact session identity. It can remove a linear chain containing the verified
+FUSE session and host bind layers; after ordinary `umount`, surviving entries
+may be reparented by Linux, but their filesystem/device/source/root and shared
+peer group must remain unchanged. New rows, branches or identity changes stop
+recovery before another unmount. Inspect the mount with:
 
 Orphans from FOD 3.5.23 and earlier have the generic source `fod` and no shared
-startup lock. FOD 3.5.24 deliberately refuses to unmount them automatically;
+startup lock. FOD 3.5.25 deliberately refuses to unmount them automatically;
 leave such a mount untouched for an operator-controlled migration. New managed
 deployments use a database-specific mount path and source.
 
