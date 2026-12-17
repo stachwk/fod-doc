@@ -116,7 +116,7 @@ sudo docker compose up -d --wait fod
 sudo docker compose ps
 sudo docker compose logs --tail=80 fod
 findmnt -T /srv/fod/mount -o TARGET,SOURCE,FSTYPE,PROPAGATION
-sudo docker exec fod-client /bin/sh -c 'awk '\''$2 == "/mnt/fod" && $3 ~ /^fuse/ {found=1} END {exit !found}'\'' /proc/mounts'
+sudo docker exec fod-client /bin/sh -c 'grep -Eq "^[^ ]+ /mnt/fod fuse" /proc/mounts'
 ```
 
 **Oczekiwany wynik:** kontener `fod` jest zdrowy; wewnątrz kontenera `/mnt/fod` jest montowaniem FUSE, a na hoście `/srv/fod/mount` wskazuje rzeczywisty FUSE (nie tylko bazowy bind mount). Jeśli montowanie widać tylko w kontenerze, sprawdź propagację `rshared`; **nie zapisuj danych testowych do katalogu hosta, dopóki nie potwierdzisz montowania**.
@@ -127,7 +127,7 @@ Poniższy test tworzy mały plik wyłącznie w **potwierdzonym** montowaniu wewn
 
 ```bash
 sudo docker exec fod-client /bin/sh -c '
-  awk '\''$2 == "/mnt/fod" && $3 ~ /^fuse/ {found=1} END {exit !found}'\'' /proc/mounts || exit 1
+  grep -Eq "^[^ ]+ /mnt/fod fuse" /proc/mounts || exit 1
   printf "FOD first install verification\n" > /mnt/fod/fod-first-install-check.txt || exit 1
   sync
   sha256sum /mnt/fod/fod-first-install-check.txt
