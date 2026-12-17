@@ -21,6 +21,11 @@ ghcr.io/stachwk/postgres-18-fod-32k:18.7
 
 FOD **3.5.22** wymaga schematu bazy **44**. Opublikowany obraz odpowiada wersji wydania. Przed aktualizacją sprawdź wersję uruchamianego klienta, stan schematu i kopię zapasową. Nie zakładaj, że wersja źródeł jest wersją opublikowanego obrazu.
 
+Przykłady Compose są zaktualizowane dla klienta FOD 3.5.24 i wymagają jego
+zachowania. W tej wersji przewodnika 3.5.24 jest lokalnym, nieopublikowanym
+buildem; najnowszym opublikowanym klientem pozostaje 3.5.22. Nie używaj nowych
+przykładów przed opublikowaniem i weryfikacją obrazu 3.5.24.
+
 Do powtarzalnych wdrożeń przypnij dokładny tag lub digest.
 Tagi serii, np. `fod-client:3.5`, są zmiennymi aliasami; sprawdź wersję przed wdrożeniem.
 
@@ -141,10 +146,12 @@ sudo chown -R root:root /opt/fod
 sudo chmod 0600 /opt/fod/.env /opt/fod/fod.ini
 sudoedit /opt/fod/.env
 sudoedit /opt/fod/fod.ini
-sudo install -d -o root -g root -m 0755 /srv/fod/mount
-sudo mount --bind /srv/fod/mount /srv/fod/mount
-sudo mount --make-rshared /srv/fod/mount
-findmnt -T /srv/fod/mount -o TARGET,PROPAGATION
+sudo install -d -o root -g root -m 0755 /srv/fod/mount-single
+sudo mount --bind /srv/fod/mount-single /srv/fod/mount-single
+sudo mount --make-rshared /srv/fod/mount-single
+findmnt -T /srv/fod/mount-single -o TARGET,PROPAGATION
+sudo touch /opt/fod/fod-mount-session.lock
+sudo chmod 0666 /opt/fod/fod-mount-session.lock
 ```
 
 Polecenie `git clone` wymaga, aby `/opt/fod-doc` jeszcze nie istniało. W `.env`
@@ -168,9 +175,9 @@ Before=fod-compose.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStartPre=/usr/bin/install -d -o root -g root -m 0755 /srv/fod/mount
-ExecStart=/bin/sh -c '/usr/bin/mountpoint -q /srv/fod/mount || /usr/bin/mount --bind /srv/fod/mount /srv/fod/mount'
-ExecStart=/usr/bin/mount --make-rshared /srv/fod/mount
+ExecStartPre=/usr/bin/install -d -o root -g root -m 0755 /srv/fod/mount-single
+ExecStart=/bin/sh -c '/usr/bin/mountpoint -q /srv/fod/mount-single || /usr/bin/mount --bind /srv/fod/mount-single /srv/fod/mount-single'
+ExecStart=/usr/bin/mount --make-rshared /srv/fod/mount-single
 
 [Install]
 WantedBy=multi-user.target
@@ -235,7 +242,7 @@ AppArmor muszą być poprawnie skonfigurowane; biblioteka libfuse3 i
 Weryfikacja `fod-container-preflight --runtime` może wypisać ostrzeżenie, że
 propagacja w kontenerze ma wartość `shared shared`. Taki komunikat może
 wystąpić mimo bind mounta Compose ustawionego jako `rshared`; sprawdź
-rzeczywisty mount po stronie hosta przez `findmnt -T /srv/fod/mount` i
+rzeczywisty mount po stronie hosta przez `findmnt -T /srv/fod/mount-single` i
 potwierdź, że wiersz FUSE ma propagację `shared`.
 
 Gdy kontener nie widzi `fusectl`, może pojawić się komunikat:
@@ -292,18 +299,21 @@ chmod 600 fod.ini
 Ustaw hasła w `.env`. W `fod.ini` wpisz tę samą nazwę bazy i użytkownika co w
 `.env`; hasło połączenia Compose przekazuje jako `FOD_PG_PASSWORD`.
 
-Przygotuj pusty, stały punkt montowania FOD. Przykład używa `/srv/fod/mount`:
+Przygotuj pusty, stały punkt montowania FOD. Przykład używa `/srv/fod/mount-single`:
 
 ```bash
-sudo mkdir -p /srv/fod/mount
-sudo mount --bind /srv/fod/mount /srv/fod/mount
-sudo mount --make-rshared /srv/fod/mount
-findmnt -T /srv/fod/mount -o TARGET,PROPAGATION
+sudo mkdir -p /srv/fod/mount-single
+sudo mount --bind /srv/fod/mount-single /srv/fod/mount-single
+sudo mount --make-rshared /srv/fod/mount-single
+findmnt -T /srv/fod/mount-single -o TARGET,PROPAGATION
 ```
 
 Katalog musi być pusty; startujący kontener FOD zabezpiecza go jako root-owned
 underlay przed utworzeniem mounta. Zmień `FOD_MOUNT_DIR` w `.env`, jeśli
-używasz innej ścieżki.
+używasz innej ścieżki. Każde wdrożenie z inną bazą musi mieć własny katalog
+montowania i odrębny `FOD_FUSE_FSNAME`; nie współdziel jednego punktu montowania
+między bazami. Plik blokady sesji pozostaw w katalogu Compose i nie zastępuj go,
+gdy działa kontener FOD.
 
 Przykładowy `fod.ini` ustawia `allow_other = false`. Przy rootful Docker mount
 wykonuje proces root w kontenerze, więc zwykli użytkownicy hosta nie uzyskają
@@ -327,16 +337,17 @@ sprawdź log i ścieżkę montowania:
 
 ```bash
 docker compose logs --tail=100 fod
-findmnt -T /srv/fod/mount
+findmnt -T /srv/fod/mount-single
 ```
 
 Test zapisu wykonuj tylko na danych testowych po potwierdzeniu tożsamości
 właściwego montowania FUSE, nie samego katalogu lub bind mounta. Healthcheck
-Compose sprawdza `FSTYPE=fuse` i `SOURCE=fod`:
+Compose sprawdza `FSTYPE=fuse` oraz skonfigurowane `FOD_FUSE_FSNAME`, które
+identyfikuje wdrożenie korzystające z danej bazy:
 
 ```bash
-if findmnt -rn -T /srv/fod/mount -o TARGET,FSTYPE | grep -Eq '^/srv/fod/mount fuse(3|[.].*)?$'; then
-  sudo mktemp /srv/fod/mount/fod-test.XXXXXXXX
+if findmnt -rn -T /srv/fod/mount-single -o TARGET,FSTYPE | grep -Eq '^/srv/fod/mount-single fuse(3|[.].*)?$'; then
+  sudo mktemp /srv/fod/mount-single/fod-test.XXXXXXXX
 else
   echo 'ERROR: expected FUSE mount not found' >&2
 fi
@@ -344,8 +355,9 @@ fi
 
 ## Wariant B: primary i standby PostgreSQL
 
-W katalogu `examples/docker-replicated` przygotuj `.env`, `fod.ini` i pusty
-mountpoint tak jak w wariancie A. Ten przykład ma jedną replikę `replica1`;
+W katalogu `examples/docker-replicated` przygotuj `.env` i `fod.ini`. Ten
+wariant ma osobny punkt `/srv/fod/mount-replicated` i unikalny
+`FOD_FUSE_FSNAME`, odrębne od wariantu A. Ma jedną replikę `replica1`;
 uruchomienie dodatkowej wymaga osobnego slotu replikacji, wolumenu i usługi
 standby.
 
@@ -355,6 +367,12 @@ cp .env.example .env
 chmod 600 .env
 cp fod.ini.example fod.ini
 chmod 600 fod.ini
+sudo install -d -o root -g root -m 0755 /srv/fod/mount-replicated
+sudo mount --bind /srv/fod/mount-replicated /srv/fod/mount-replicated
+sudo mount --make-rshared /srv/fod/mount-replicated
+sudo touch fod-mount-session.lock
+sudo chmod 0666 fod-mount-session.lock
+findmnt -T /srv/fod/mount-replicated -o TARGET,PROPAGATION
 ```
 
 Uruchom primary i poczekaj na jego healthcheck. Następnie uruchom standby,
@@ -387,7 +405,7 @@ Oczekuj `state = streaming`, `pg_is_in_recovery() = true` i `block_size =
 ```bash
 docker compose --profile init run --rm fod-init && docker compose up -d fod
 docker compose logs --tail=100 fod
-findmnt -T /srv/fod/mount
+findmnt -T /srv/fod/mount-replicated
 ```
 
 W `fod.ini.example` konfiguracja FOD wskazuje primary w `primary_hosts` oraz
@@ -430,24 +448,27 @@ Zatrzymanie kontenerów zachowuje named volumes PostgreSQL:
 docker compose down
 ```
 
-Przy bind mountach `rshared` host może po usunięciu kontenera nadal pokazywać
-propagowane warstwy FUSE. Sprawdź punkt montowania:
+Po nieczystym zatrzymaniu kontenera host może nadal pokazywać propagowane
+warstwy FUSE. Zarządzany start FOD sprawdza zatrzymany stan kontenera,
+konfigurację bazy, dokładny typ/źródło/ścieżkę FUSE i współdzieloną blokadę
+cyklu życia przed zwykłym `umount` nieaktywnej warstwy. Blokada sesji frontendu
+i startu zapobiega wyścigowi z równoległym uruchomieniem kontenera. Przy
+surowym Compose zatrzymaj całe wdrożenie i zweryfikuj dokładną tożsamość sesji
+oraz stos mountów przed jakąkolwiek naprawą; jeśli stan jest niejednoznaczny,
+pozostaw mounty bez zmian i skontaktuj się z administratorem. Sprawdź punkt:
+
+Osierocone mounty FOD 3.5.23 i starszych mają ogólne źródło `fod` i nie używają
+wspólnej blokady startu. FOD 3.5.24 celowo odmawia ich automatycznego
+odmontowania; pozostaw taki mount bez zmian do kontrolowanej migracji przez
+administratora. Nowe zarządzane wdrożenia używają ścieżki i źródła przypisanych
+do konkretnej bazy.
 
 ```bash
-findmnt -T /srv/fod/mount -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
+findmnt -T /srv/fod/mount-single -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
 ```
 
-Po zatrzymaniu całego Compose odmontuj wyłącznie warstwy FUSE z hosta. Poniższa
-komenda sprawdza typ najwyższej warstwy przed każdym `umount` i zatrzymuje się
-na bazowym bind mouncie hosta:
-
-```bash
-while fstype=$(findmnt -rn -T /srv/fod/mount -o FSTYPE 2>/dev/null | tail -n 1) &&
-  [[ "$fstype" == fuse || "$fstype" == fuse3 || "$fstype" == fuse.* ]]; do
-  sudo umount /srv/fod/mount || break
-done
-findmnt -T /srv/fod/mount -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
-```
+Nie uruchamiaj ogólnej pętli odmontowującej dla tej ścieżki. Zachowaj hostowy
+bind mount i jego propagację `rshared` na potrzeby kolejnego startu.
 
 Bind mount hosta, utworzony wcześniej przez `mount --bind` i
 `mount --make-rshared`, jest wymagany do propagacji przy kolejnym uruchomieniu

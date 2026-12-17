@@ -20,6 +20,11 @@ ghcr.io/stachwk/postgres-18-fod-32k:18.7
 
 **Source/image compatibility:** FOD 3.5.22 requires database schema 44. The published image matches the release. Verify the installed image's own schema compatibility and take an appropriate backup before an intentional upgrade; do not assume that source and published image versions match.
 
+The Compose examples are updated for FOD client 3.5.24 and require that exact
+client behavior. At this guide revision, 3.5.24 is a local, unpublished build;
+the latest published client remains 3.5.22. Do not use the updated examples
+until the matching 3.5.24 image is published and verified.
+
 Use exact image tags for repeatable deployments. Series tags such as `3.5` are
 moving aliases; verify the image version before deployment. A FOD source version does not prove that a matching image has
 been published; verify new tags in GHCR. The PostgreSQL image uses
@@ -124,14 +129,20 @@ and `fod.ini` private. The database and user in the INI must match
 Create an empty persistent mountpoint and enable shared propagation:
 
 ```bash
-sudo install -d -o root -g root -m 0755 /srv/fod/mount
-sudo mount --bind /srv/fod/mount /srv/fod/mount
-sudo mount --make-rshared /srv/fod/mount
-findmnt -T /srv/fod/mount -o TARGET,PROPAGATION
+sudo install -d -o root -g root -m 0755 /srv/fod/mount-single
+sudo mount --bind /srv/fod/mount-single /srv/fod/mount-single
+sudo mount --make-rshared /srv/fod/mount-single
+findmnt -T /srv/fod/mount-single -o TARGET,PROPAGATION
+sudo touch /opt/fod/fod-mount-session.lock
+sudo chmod 0666 /opt/fod/fod-mount-session.lock
 ```
 
 The Compose file bind-mounts this path as `rshared`. Set `FOD_MOUNT_DIR` in
-`.env` to use another path. The directory must be empty before FOD mounts it.
+`.env` to use another path. Give every database deployment its own mount
+directory and a distinct `FOD_FUSE_FSNAME`; do not share one FUSE mountpoint
+between databases. The directory must be empty before FOD mounts it. Keep the
+session lock file in the Compose directory and do not replace it while the FOD
+container is running.
 
 ### Start Compose automatically after reboot
 
@@ -148,9 +159,9 @@ Before=fod-compose.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStartPre=/usr/bin/install -d -o root -g root -m 0755 /srv/fod/mount
-ExecStart=/bin/sh -c '/usr/bin/mountpoint -q /srv/fod/mount || /usr/bin/mount --bind /srv/fod/mount /srv/fod/mount'
-ExecStart=/usr/bin/mount --make-rshared /srv/fod/mount
+ExecStartPre=/usr/bin/install -d -o root -g root -m 0755 /srv/fod/mount-single
+ExecStart=/bin/sh -c '/usr/bin/mountpoint -q /srv/fod/mount-single || /usr/bin/mount --bind /srv/fod/mount-single /srv/fod/mount-single'
+ExecStart=/usr/bin/mount --make-rshared /srv/fod/mount-single
 
 [Install]
 WantedBy=multi-user.target
@@ -221,7 +232,7 @@ docker compose up -d primary
 docker compose --profile init run --rm fod-init && docker compose up -d fod
 docker compose ps
 docker compose logs --tail=100 fod
-findmnt -T /srv/fod/mount
+findmnt -T /srv/fod/mount-single
 ```
 
 The example publishes PostgreSQL on `127.0.0.1:55441`. Do not expose it on
@@ -229,13 +240,14 @@ all host interfaces without a deliberate firewall and TLS configuration.
 `fod-init` initializes FOD with 32,768-byte storage blocks; this is separate
 from PostgreSQL's 32 KiB `BLCKSZ`. Verify the exact mountpoint and FUSE
 filesystem type/source (not merely the underlying bind mount) before using it.
-The Compose healthcheck matches `FSTYPE=fuse` and `SOURCE=fod`. Run the
+The Compose healthcheck matches `FSTYPE=fuse` and the configured
+`FOD_FUSE_FSNAME`, which identifies this database deployment. Run the
 following only on disposable
 data after confirming the intended mount identity:
 
 ```bash
-if findmnt -rn -T /srv/fod/mount -o TARGET,FSTYPE | grep -Eq '^/srv/fod/mount fuse(3|[.].*)?$'; then
-  sudo mktemp /srv/fod/mount/fod-test.XXXXXXXX
+if findmnt -rn -T /srv/fod/mount-single -o TARGET,FSTYPE | grep -Eq '^/srv/fod/mount-single fuse(3|[.].*)?$'; then
+  sudo mktemp /srv/fod/mount-single/fod-test.XXXXXXXX
 else
   echo 'ERROR: expected FUSE mount not found' >&2
 fi
@@ -261,8 +273,20 @@ cp fod.ini.example fod.ini
 chmod 600 fod.ini
 ```
 
-Edit both files, replace replication credentials, and prepare the shared
-mountpoint before continuing. Use a fresh intended database and standby volume.
+Edit both files and replace the replication credentials. This example uses a
+mountpoint distinct from the single-primary example; keep both its path and
+`FOD_FUSE_FSNAME` unique to this database:
+
+```bash
+sudo install -d -o root -g root -m 0755 /srv/fod/mount-replicated
+sudo mount --bind /srv/fod/mount-replicated /srv/fod/mount-replicated
+sudo mount --make-rshared /srv/fod/mount-replicated
+sudo touch fod-mount-session.lock
+sudo chmod 0666 fod-mount-session.lock
+findmnt -T /srv/fod/mount-replicated -o TARGET,PROPAGATION
+```
+
+Use a fresh intended database and standby volume.
 
 ```bash
 docker compose up -d primary
@@ -290,7 +314,7 @@ Expect `state = streaming`, `pg_is_in_recovery() = true`, and
 ```bash
 docker compose --profile init run --rm fod-init && docker compose up -d fod
 docker compose logs --tail=100 fod
-findmnt -T /srv/fod/mount
+findmnt -T /srv/fod/mount-replicated
 ```
 
 The sample FOD INI lists `primary` under `primary_hosts` and `replica1` under
@@ -344,7 +368,7 @@ docker run --rm --device /dev/fuse --cap-add SYS_ADMIN \
 The preflight checks `/dev/fuse` visibility and container permissions. If
 mounting is denied, check the kernel, host mount propagation and AppArmor.
 With an `rshared` bind, a container preflight can report `shared shared`;
-inspect the host using `findmnt -T /srv/fod/mount` and verify the FUSE mount
+inspect the host using `findmnt -T /srv/fod/mount-single` and verify the FUSE mount
 is visible there with `shared` propagation.
 
 If the container cannot see `fusectl`, the hang guard still probes `statfs`.
@@ -363,14 +387,25 @@ use `docker compose down -v` unless you intend to delete the primary and
 replica database data. Before upgrading images, make and verify a backup;
 pulling an image and upgrading the FOD schema are separate operations.
 
-The host can retain propagated FUSE layers after the container stops. Inspect
-the mount with:
+The host can retain propagated FUSE layers after an unclean container stop.
+Managed FOD startup checks the stopped container, configured database identity,
+exact FUSE type/source/path and shared lifecycle lock before it performs an
+ordinary `umount` of a stale layer. A frontend/startup session lock prevents a
+concurrent container start from racing that check. Raw Compose users must stop
+the complete deployment and verify the exact session identity and mount stack
+before taking any recovery action; if any part is ambiguous, leave mounts
+untouched and contact the operator. Inspect the mount with:
+
+Orphans from FOD 3.5.23 and earlier have the generic source `fod` and no shared
+startup lock. FOD 3.5.24 deliberately refuses to unmount them automatically;
+leave such a mount untouched for an operator-controlled migration. New managed
+deployments use a database-specific mount path and source.
 
 ```bash
-findmnt -T /srv/fod/mount -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
+findmnt -T /srv/fod/mount-single -o ID,MAJ:MIN,TARGET,SOURCE,FSTYPE,PROPAGATION
 ```
 
-Unmount only FUSE layers after all Compose services stop. Preserve the
-underlying host bind mount and its `rshared` propagation for the next start.
-Remove that bind mount only when retiring the host configuration and no FOD
-container is running.
+Do not run a generic unmount loop against this path. Preserve the underlying
+host bind mount and its `rshared` propagation for the next start. Remove that
+bind mount only when retiring the host configuration and no FOD container is
+running.
