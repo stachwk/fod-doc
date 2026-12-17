@@ -70,8 +70,9 @@ services:
       - /mnt/fod
       - -o
       - ini=/etc/fod/fod.ini,role=auto,selinux=off,acl=off
+    # Sprawdzaj typ FUSE, nie sam bind mount katalogu.
     healthcheck:
-      test: [CMD-SHELL, "grep -Fq ' /mnt/fod ' /proc/mounts"]
+      test: [CMD-SHELL, "awk '$2 == \"/mnt/fod\" && $3 ~ /^fuse/ {found=1} END {exit !found}' /proc/mounts"]
       interval: 3s
       timeout: 5s
       retries: 30
