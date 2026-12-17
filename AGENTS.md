@@ -22,6 +22,12 @@ repository is private; this repository must not become a source-code mirror.
   staged diff for private information before pushing.
 - Verify relative Markdown links and consistency across the architecture,
   configuration guide and example INI.
+- Maintain a first-install path for a new user: prerequisites, exact commands,
+  expected outputs, safe failure checkpoints, verification of the actual FUSE
+  mount, and links to troubleshooting. Keep English and Polish walkthroughs
+  aligned with the published Compose example and release. A walkthrough must
+  explicitly state whether its full fresh-host procedure was actually tested;
+  never claim end-to-end installation qualification from document review.
 
 Commit documentation updates on `main`. Documentation-only commits do not
 increment the FOD software version; the guide's stated release applicability
