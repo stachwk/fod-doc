@@ -4,7 +4,7 @@
 
 **Zakres:** FOD 3.5.22, PostgreSQL 18.7 (obraz 32 KiB), schemat 44. Jest to **instrukcja pierwszego uruchomienia** na pojedynczym hoście Linux x86-64, z jednym PostgreSQL primary i klientem FOD w Docker Compose. Nie służy do aktualizacji istniejącej bazy ani do wdrożenia produkcyjnego.
 
-> **Status weryfikacji:** polecenia opracowano na podstawie opublikowanych plików `examples/docker-single/` i istniejącej instrukcji Docker. Ten kompletny scenariusz nie został jeszcze niezależnie wykonany na czystym hoście. Nie należy traktować go jako certyfikowanej instalacji.
+> **Status weryfikacji:** polecenia opracowano na podstawie opublikowanych plików `examples/docker-single/` i istniejącej instrukcji Docker. Scenariusz przeszedł ręczny test pierwszego uruchomienia na lt7300 (2026-12-17), ale nie na niezależnym czystym hoście. Test restartu wykazał nierozwiązany problem montowania Docker/FUSE; nie jest to certyfikowana instalacja. Nie należy traktować go jako certyfikowanej instalacji.
 
 ## 1. Sprawdź wymagania
 
@@ -63,7 +63,7 @@ cd /opt/fod || exit 1
 sudo docker compose config --quiet
 ```
 
-**Oczekiwany wynik:** kod zakończenia 0. Nie wklejaj wyniku pełnego `docker compose config` do zgłoszeń — może zawierać sekrety.
+**Oczekiwany wynik:** kod zakończenia 0. Uwaga: poprawna składnia Compose **nie potwierdza**, że hasła przykładowe zostały zastąpione. Sprawdź wartości lokalnie, bez wypisywania sekretów. Nie wklejaj wyniku pełnego `docker compose config` do zgłoszeń — może zawierać sekrety.
 
 ## 4. Przygotuj pusty punkt montowania
 
@@ -75,7 +75,7 @@ sudo find /srv/fod/mount -mindepth 1 -maxdepth 1 -print -quit
 findmnt --mountpoint /srv/fod/mount
 ```
 
-Jeżeli `find` wypisze jakikolwiek plik albo katalog jest już punktem montowania, **przerwij i wyjaśnij stan**. Tylko dla nowego, pustego katalogu:
+Jeżeli `find` wypisze jakikolwiek plik albo katalog jest już punktem montowania, **przerwij i wyjaśnij stan**. **Nie powtarzaj `mount --bind` na już zamontowanym katalogu**: tworzy to dodatkowe warstwy montowania. W przypadku aktywnego FUSE nie używaj `umount` bez uprzedniego zatrzymania klienta i sprawdzenia stanu. Tylko dla nowego, pustego katalogu:
 
 ```bash
 sudo mount --bind /srv/fod/mount /srv/fod/mount
@@ -90,7 +90,7 @@ findmnt -T /srv/fod/mount -o TARGET,PROPAGATION
 ```bash
 cd /opt/fod || exit 1
 sudo docker compose pull
-sudo docker compose up -d primary
+sudo docker compose up -d --wait primary
 sudo docker compose ps
 sudo docker compose exec -T primary psql -X -U foduser -d foddbname -Atqc 'SHOW block_size'
 ```
@@ -112,11 +112,11 @@ sudo docker compose --profile init run --rm fod-init
 
 ```bash
 cd /opt/fod || exit 1
-sudo docker compose up -d fod
+sudo docker compose up -d --wait fod
 sudo docker compose ps
 sudo docker compose logs --tail=80 fod
 findmnt -T /srv/fod/mount -o TARGET,SOURCE,FSTYPE,PROPAGATION
-sudo docker exec fod-client grep ' /mnt/fod ' /proc/mounts
+sudo docker exec fod-client /bin/sh -c 'awk '\''$2 == "/mnt/fod" && $3 ~ /^fuse/ {found=1} END {exit !found}'\'' /proc/mounts'
 ```
 
 **Oczekiwany wynik:** kontener `fod` jest zdrowy; wewnątrz kontenera `/mnt/fod` jest montowaniem FUSE, a na hoście `/srv/fod/mount` wskazuje rzeczywisty FUSE (nie tylko bazowy bind mount). Jeśli montowanie widać tylko w kontenerze, sprawdź propagację `rshared`; **nie zapisuj danych testowych do katalogu hosta, dopóki nie potwierdzisz montowania**.
@@ -127,7 +127,7 @@ Poniższy test tworzy mały plik wyłącznie w **potwierdzonym** montowaniu wewn
 
 ```bash
 sudo docker exec fod-client /bin/sh -c '
-  grep -Fq " /mnt/fod " /proc/mounts || exit 1
+  awk '\''$2 == "/mnt/fod" && $3 ~ /^fuse/ {found=1} END {exit !found}'\'' /proc/mounts || exit 1
   printf "FOD first install verification\n" > /mnt/fod/fod-first-install-check.txt || exit 1
   sync
   sha256sum /mnt/fod/fod-first-install-check.txt
@@ -146,7 +146,13 @@ sudo docker exec fod-client /bin/sh -c '
 | PostgreSQL nie jest healthy | `sudo docker compose logs --tail=100 primary`; połączenie i rozmiar strony. |
 | Inicjalizacja się nie powiodła | Log `fod-init`, zgodność schematu i hasła; nie kasuj wolumenu. |
 | FOD działa, ale host nie widzi montowania | `rshared`, bind mount, `findmnt`, `/proc/mounts`. |
+| Restart FOD: `mkdir /srv/fod/mount: file exists` | Możliwe osierocone FUSE przy `rshared`. Nie powtarzaj restartu i nie odmontowuj aktywnego klienta. Sprawdź `docker inspect`, `findmnt --kernel --mountpoint /srv/fod/mount` i logi; patrz poniżej. |
+| `Transport endpoint is not connected` | Rozłączone montowanie FUSE po zakończeniu klienta. Nie zapisuj danych do ścieżki; przed ewentualnym `umount` potwierdź, że klient nie działa. |
 | `Permission denied` | `allow_other=false`, UID/GID i prawa dostępu; nie ustawiaj `chmod 777`. |
+
+**Uwaga dotycząca restartu (potwierdzony przypadek lt7300, 2026-12-17):** `docker compose restart fod` nie uruchomił klienta ponownie; Docker zgłosił `mkdir /srv/fod/mount: file exists`, a na hoście pozostał rozłączony FUSE. Po potwierdzeniu zatrzymania klienta pojedyncze kontrolowane `umount /srv/fod/mount` usunęło powiązane wpisy FUSE, a `docker compose start fod` przywróciło montowanie i zgodność SHA-256. To **opis jednego odzyskania**, nie ogólna instrukcja automatycznego odmontowania: przed takim działaniem należy zbadać drzewo montowań i upewnić się, że nie istnieje aktywny klient. Nie stosuj `umount -l`, nie kasuj wolumenów PostgreSQL i nie wykonuj ponownie `mkfs.fod init`.
+
+**Stan:** przyczyna źródłowa restartu pozostaje niepotwierdzona. `rshared` jest potrzebne do propagacji FUSE z kontenera na host; nie zastępuj go `rslave` bez zmiany architektury.
 
 Więcej: [diagnostyka](troubleshooting.pl.md), [bezpieczeństwo](security.pl.md), [kopie zapasowe](backup-recovery.pl.md).
 
