@@ -221,7 +221,7 @@ w celu uzyskania lepszego wyniku wydajnościowego.
 Konfigurację bazy i wspólne strojenie opisuje [PostgreSQL 18.7 / 32 KiB](docs/postgresql-tuning.pl.md).
 
 Zobacz [diagnostykę FOD](docs/troubleshooting.pl.md) oraz
-[kopie zapasowe i odtwarzanie](docs/backup-recovery.pl.md) · [Monitorowanie](docs/monitoring.pl.md) · [Bezpieczeństwo](docs/security.pl.md) · [Aktualizacje i migracje](docs/upgrades.pl.md).
+[kopie zapasowe i odtwarzanie](docs/backup-recovery.pl.md) · [Monitorowanie](docs/monitoring.pl.md) · [Bezpieczeństwo](docs/security.pl.md) · [Aktualizacja krok po kroku](docs/upgrade-walkthrough.pl.md) · [Aktualizacje i migracje](docs/upgrades.pl.md).
 
 Zacznij od izolowanego wdrożenia z jednym primary i niekrytycznych plików.
 Przed użyciem ważnych danych sprawdź zgodność aplikacji, uprawnienia, kopie
