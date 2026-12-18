@@ -2,9 +2,7 @@
 
 [Strona główna](../README.pl.md) · [English](linux-installation.md) · [Docker](docker-ghcr.pl.md) · [Strojenie PostgreSQL](postgresql-tuning.pl.md)
 
-Dotyczy FOD 3.5.22 (2026-12-15). Rozróżniamy instalację pakietu, działanie
-montowania i utrzymywane wsparcie dystrybucji. Samo zainstalowanie pakietu
-lub uruchomienie kontenera nie potwierdza pełnej zgodności systemu plików.
+Przykłady Dockera używają klienta **3.5.28**. Tabela przedstawia wyniki testów wersji **3.5.22** z 15 grudnia 2026 r. Sama instalacja pakietu nie potwierdza działania montowania.
 
 ## Wymagania hosta FUSE
 
@@ -62,27 +60,32 @@ sprawdź rzeczywiste jądro i urządzenie widoczne przez klienta.
 
 ## Pakiety natywne
 
-Pobierz artefakt i SHA256SUMS z [wydania v3.5.22](https://github.com/stachwk/fod/releases/tag/v3.5.22).
-Dostęp zależy od uprawnień repozytorium. Pobierz oba pakiety, jeśli używasz
-pełnego `sha256sum -c SHA256SUMS`; w przeciwnym razie sprawdź sumę konkretnego
-pobranego pakietu względem odpowiedniego wiersza pliku.
+Jeśli masz dostęp do pakietów natywnych, umieść jeden pakiet i `SHA256SUMS` z tego samego wydania w pustym katalogu. Uruchom w nim odpowiedni blok w Bash. Bez dostępu do pakietów skorzystaj z [publicznego instalatora Docker](https://github.com/stachwk/fod-install).
 
 DEB (`libc6 >= 2.39`, libpq5, libgcc-s1, bash, fuse3):
 
 ```bash
-dpkg-deb -I fod_3.5.22-1_amd64.deb
-grep 'fod_3.5.22-1_amd64.deb$' SHA256SUMS | sha256sum -c -
-# Dopiero po kontroli sumy i wymagan hosta:
-sudo apt install ./fod_3.5.22-1_amd64.deb
+(
+  packages=(fod_*_amd64.deb)
+  (( ${#packages[@]} == 1 )) && [[ -f "${packages[0]}" ]] || exit 1
+  pkg=${packages[0]}
+  awk -v file="$pkg" '$2 == file || $2 == "*" file' SHA256SUMS | sha256sum -c - || exit 1
+  dpkg-deb -I "./$pkg" || exit 1
+  sudo apt install "./$pkg"
+)
 ```
 
 RPM (EL9, automatycznie wygenerowane zależności ABI glibc/libpq, bash, fuse3):
 
 ```bash
-rpm -qpR fod-3.5.22-1.el9.x86_64.rpm
-grep 'fod-3.5.22-1.el9.x86_64.rpm$' SHA256SUMS | sha256sum -c -
-# Dopiero po kontroli sumy i wymagan hosta:
-sudo dnf install ./fod-3.5.22-1.el9.x86_64.rpm
+(
+  packages=(fod-*.el9.x86_64.rpm)
+  (( ${#packages[@]} == 1 )) && [[ -f "${packages[0]}" ]] || exit 1
+  pkg=${packages[0]}
+  awk -v file="$pkg" '$2 == file || $2 == "*" file' SHA256SUMS | sha256sum -c - || exit 1
+  rpm -qpR "./$pkg" || exit 1
+  sudo dnf install "./$pkg"
+)
 ```
 
 Pakiety instalują `fod-rust-fuse`, `fod-bootstrap`, `fod-change`,
@@ -133,8 +136,8 @@ Przy aktualizacji stosuj [procedurę migracji](upgrades.pl.md).
 ## Docker
 
 ```bash
-docker pull ghcr.io/stachwk/fod-client:3.5.22
-docker run --rm --entrypoint fod-rust-fuse ghcr.io/stachwk/fod-client:3.5.22 --version
+docker pull ghcr.io/stachwk/fod-client:3.5.28
+docker run --rm --entrypoint fod-rust-fuse ghcr.io/stachwk/fod-client:3.5.28 --version
 ```
 
 Kontener montujący wymaga przekazania `/dev/fuse`, `SYS_ADMIN` i odpowiedniej

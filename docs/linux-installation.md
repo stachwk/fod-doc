@@ -2,8 +2,7 @@
 
 [Home](../README.md) · [Polski](linux-installation.pl.md) · [Docker](docker-ghcr.md) · [PostgreSQL tuning](postgresql-tuning.md)
 
-Applies to FOD 3.5.22 (2026-12-15). Package installation, mounted runtime
-validation and ongoing distribution security support are separate concerns.
+Docker examples use client **3.5.28**. The table records **3.5.22** checks from 2026-12-15. Installing a package alone does not verify a working mount.
 
 ## FUSE host requirements
 
@@ -61,27 +60,32 @@ actual kernel and device visible to the client.
 
 ## Native packages
 
-Obtain the package and SHA256SUMS from [release v3.5.22](https://github.com/stachwk/fod/releases/tag/v3.5.22).
-Repository access may be required. Download both packages for a full
-`sha256sum -c SHA256SUMS`, or check the matching checksum line for the
-individual package.
+If you have access to native packages, put one package and `SHA256SUMS` from the same release in an empty directory. Run the matching Bash block there. The [public Docker installer](https://github.com/stachwk/fod-install) is available without native package access.
 
 DEB (`libc6 >= 2.39`, libpq5, libgcc-s1, bash, fuse3):
 
 ```bash
-dpkg-deb -I fod_3.5.22-1_amd64.deb
-grep 'fod_3.5.22-1_amd64.deb$' SHA256SUMS | sha256sum -c -
-# Install only after successful integrity and host checks.
-sudo apt install ./fod_3.5.22-1_amd64.deb
+(
+  packages=(fod_*_amd64.deb)
+  (( ${#packages[@]} == 1 )) && [[ -f "${packages[0]}" ]] || exit 1
+  pkg=${packages[0]}
+  awk -v file="$pkg" '$2 == file || $2 == "*" file' SHA256SUMS | sha256sum -c - || exit 1
+  dpkg-deb -I "./$pkg" || exit 1
+  sudo apt install "./$pkg"
+)
 ```
 
 RPM (EL9, generated glibc/libpq ABI dependencies, bash, fuse3):
 
 ```bash
-rpm -qpR fod-3.5.22-1.el9.x86_64.rpm
-grep 'fod-3.5.22-1.el9.x86_64.rpm$' SHA256SUMS | sha256sum -c -
-# Install only after successful integrity and host checks.
-sudo dnf install ./fod-3.5.22-1.el9.x86_64.rpm
+(
+  packages=(fod-*.el9.x86_64.rpm)
+  (( ${#packages[@]} == 1 )) && [[ -f "${packages[0]}" ]] || exit 1
+  pkg=${packages[0]}
+  awk -v file="$pkg" '$2 == file || $2 == "*" file' SHA256SUMS | sha256sum -c - || exit 1
+  rpm -qpR "./$pkg" || exit 1
+  sudo dnf install "./$pkg"
+)
 ```
 
 Packages install `fod-rust-fuse`, `fod-bootstrap`, `fod-change`, `fod-indexer`,
@@ -133,8 +137,8 @@ for existing installations.
 ## Docker
 
 ```bash
-docker pull ghcr.io/stachwk/fod-client:3.5.22
-docker run --rm --entrypoint fod-rust-fuse ghcr.io/stachwk/fod-client:3.5.22 --version
+docker pull ghcr.io/stachwk/fod-client:3.5.28
+docker run --rm --entrypoint fod-rust-fuse ghcr.io/stachwk/fod-client:3.5.28 --version
 ```
 
 Mounting containers need `/dev/fuse`, `SYS_ADMIN` and a compatible

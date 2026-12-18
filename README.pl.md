@@ -173,7 +173,7 @@ system plików może być lepszym wyborem.
 
 ## Najważniejsze wymagania i sposób wdrożenia
 
-| Element | FOD 3.5.22 |
+| Element | Wymagania FOD |
 | --- | --- |
 | System klienta | Linux z jądrem 6.17.0 lub nowszym; wydane binaria x86-64 |
 | Interfejs systemu plików | FUSE, statyczna libfuse 3.18.3 |
@@ -232,7 +232,7 @@ zapasowe i odtwarzanie. Standby nie zastępuje kopii zapasowej.
 Dokumentacja opisuje bieżący kontrakt użytkowy. Wartości domyślne mogą się
 zmienić między wydaniami; po aktualizacji sprawdź wersję i przykład INI
 dołączone do danego wydania. Aktualne wydanie źródeł to **FOD 3.5.38**
-(18 grudnia 2026 r.), schemat **44**. Pakiety natywne pozostają w wersji
+(18 grudnia 2026 r.), schemat **44**. Testy pakietów natywnych dotyczą wersji
 **FOD 3.5.22** (15 grudnia 2026 r.). Opublikowano obraz klienta **3.5.28**,
 digest
 `sha256:328fafa639fbf23e887722ebce85fc9941ea2910cf969ae46b00fbd6a4c94f59`.
@@ -256,7 +256,7 @@ Instalator ma osobne polecenia `install client` i `install pg`. Klient korzysta 
 
 FOD **3.5.28** wymaga schematu PostgreSQL **44** i obsługuje kopiowanie całego pliku z kontrolowanym wznowieniem lub porzuceniem. Szczegóły: [architektura](docs/architecture.pl.md#kopiowanie-całego-pliku-i-odzyskiwanie). Zmiany 3.4.667–3.4.676 poprawiają atomowość buforowania i ograniczają zbędne kopie pamięci. Wyniki pomiarów PostgreSQL nie oznaczają zmiany ustawień domyślnych. Od FOD 3.5.21 domyślna liczba wątków FUSE wynosi 8, zakres 2–256; wartość 1 jest odrzucana. Obraz klienta 3.5.28 zawiera statyczną libfuse 3.18.3 i prywatną libpq 18.7.
 
-[Wydanie i pakiety](https://github.com/stachwk/fod/releases/tag/v3.5.22) (wymagany dostęp do repozytorium): DEB amd64 zbudowany i sprawdzony instalacyjnie na Ubuntu 25.10 (glibc >= 2.39), RPM EL9 x86_64 zbudowany i sprawdzony instalacyjnie na Rocky Linux 9, oraz SHA256SUMS. Pakiety natywne wymagają zgodnego zewnętrznego fusermount3 (zweryfikowano 3.18.3) oraz jądra Linux >= 6.17. Ubuntu 25.10 to środowisko budowy/testu, nie zalecane nowe wdrożenie (EOL). Standardowe jądro Rocky 9 jest za stare dla FOD. Digest i wymagania obrazu opisano w [instrukcji Docker](docs/docker-ghcr.pl.md).
+[Pakiety natywne](docs/linux-installation.pl.md#pakiety-natywne) — wyniki testów wersji 3.5.22 obejmują DEB amd64 zbudowany i sprawdzony instalacyjnie na Ubuntu 25.10 (glibc >= 2.39), RPM EL9 x86_64 zbudowany i sprawdzony instalacyjnie na Rocky Linux 9, oraz SHA256SUMS. Pakiety natywne wymagają zgodnego zewnętrznego fusermount3 (zweryfikowano 3.18.3) oraz jądra Linux >= 6.17. Ubuntu 25.10 to środowisko budowy/testu, nie zalecane nowe wdrożenie (EOL). Standardowe jądro Rocky 9 jest za stare dla FOD. Digest i wymagania obrazu opisano w [instrukcji Docker](docs/docker-ghcr.pl.md).
 
 ## Zakres repozytorium
 

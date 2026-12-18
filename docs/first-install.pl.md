@@ -2,9 +2,9 @@
 
 [Strona główna](../README.pl.md) · [English](first-install.md) · [Szczegóły Docker](docker-ghcr.pl.md) · [Diagnostyka](troubleshooting.pl.md)
 
-**Zakres:** FOD 3.5.22, PostgreSQL 18.7 (obraz 32 KiB), schemat 44. Jest to **instrukcja pierwszego uruchomienia** na pojedynczym hoście Linux x86-64, z jednym PostgreSQL primary i klientem FOD w Docker Compose. Nie służy do aktualizacji istniejącej bazy ani do wdrożenia produkcyjnego.
+**Zakres:** FOD 3.5.28, PostgreSQL 18.7 (obraz 32 KiB), schemat 44. Jest to **instrukcja pierwszego uruchomienia** na pojedynczym hoście Linux x86-64, z jednym PostgreSQL primary i klientem FOD w Docker Compose. Nie służy do aktualizacji istniejącej bazy ani do wdrożenia produkcyjnego.
 
-> **Status weryfikacji:** polecenia opracowano na podstawie opublikowanych plików `examples/docker-single/` i istniejącej instrukcji Docker. Scenariusz przeszedł ręczny test pierwszego uruchomienia na jednym hoście (2026-12-17), ale nie na niezależnym czystym hoście. Test restartu wykazał nierozwiązany problem montowania Docker/FUSE; nie jest to certyfikowana instalacja.
+> **Status weryfikacji:** polecenia opracowano na podstawie opublikowanych plików `examples/docker-single/` i istniejącej instrukcji Docker. Poniższe wyniki dotyczą wcześniejszego obrazu. Scenariusz przeszedł ręczny test pierwszego uruchomienia na jednym hoście (2026-12-17), ale nie na niezależnym czystym hoście. Test restartu wykazał nierozwiązany problem montowania Docker/FUSE; nie jest to certyfikowana instalacja.
 
 ## 1. Sprawdź wymagania
 
@@ -50,7 +50,7 @@ W `.env` ustaw **dwa różne, długie losowe hasła** zamiast wartości przykła
 
 ```text
 POSTGRES_IMAGE=ghcr.io/stachwk/postgres-18-fod-32k:18.7
-FOD_CLIENT_IMAGE=ghcr.io/stachwk/fod-client:3.5.22
+FOD_CLIENT_IMAGE=ghcr.io/stachwk/fod-client:3.5.28
 POSTGRES_DB=foddbname
 POSTGRES_USER=foduser
 FOD_MOUNT_DIR=/srv/fod/mount

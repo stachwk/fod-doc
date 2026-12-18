@@ -2,9 +2,9 @@
 
 [Home](../README.md) · [Polski](first-install.pl.md) · [Detailed Docker guide](docker-ghcr.md) · [Troubleshooting](troubleshooting.md)
 
-**Scope:** FOD 3.5.22, PostgreSQL 18.7 (32 KiB image), schema 44. This is a **first-install walkthrough** for one x86-64 Linux host, one PostgreSQL primary, and one FOD client using Docker Compose. It is not an upgrade or production deployment procedure.
+**Scope:** FOD 3.5.28, PostgreSQL 18.7 (32 KiB image), schema 44. This is a **first-install walkthrough** for one x86-64 Linux host, one PostgreSQL primary, and one FOD client using Docker Compose. It is not an upgrade or production deployment procedure.
 
-> **Validation status:** Commands are based on the published `examples/docker-single/` files and the existing Docker guide. A manual first-install run passed on one host (2026-12-17), but not on an independent clean host. A restart test revealed an unresolved Docker/FUSE mount lifecycle issue. Do not treat it as a certified deployment.
+> **Validation status:** Commands are based on the published `examples/docker-single/` files and the existing Docker guide. The following results predate image 3.5.28. A manual first-install run passed on one host (2026-12-17), but not on an independent clean host. A restart test revealed an unresolved Docker/FUSE mount lifecycle issue. Do not treat it as a certified deployment.
 
 ## 1. Check prerequisites
 
@@ -43,7 +43,7 @@ sudoedit /opt/fod/.env
 sudoedit /opt/fod/fod.ini
 ```
 
-Replace `POSTGRES_PASSWORD` and `FOD_SCHEMA_ADMIN_PASSWORD` with **different random secrets** (generate each with `openssl rand -hex 32`). Keep the example image tags `ghcr.io/stachwk/fod-client:3.5.22` and `ghcr.io/stachwk/postgres-18-fod-32k:18.7`, database `foddbname`, user `foduser`, and `FOD_MOUNT_DIR=/srv/fod/mount`.
+Replace `POSTGRES_PASSWORD` and `FOD_SCHEMA_ADMIN_PASSWORD` with **different random secrets** (generate each with `openssl rand -hex 32`). Keep the example image tags `ghcr.io/stachwk/fod-client:3.5.28` and `ghcr.io/stachwk/postgres-18-fod-32k:18.7`, database `foddbname`, user `foduser`, and `FOD_MOUNT_DIR=/srv/fod/mount`.
 
 In `fod.ini`, keep `[database] host=primary`, `port=5432`, `dbname=foddbname`, `user=foduser` and `[fod] allow_other=false`. Compose supplies the database password through the environment; do not copy it into the INI.
 

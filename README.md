@@ -168,7 +168,7 @@ operation or specific filesystem semantics are the dominant requirements.
 
 ## Deployment and runtime at a glance
 
-| Component | FOD 3.5.22 |
+| Component | FOD requirements |
 | --- | --- |
 | Client operating system | Linux kernel 6.17.0 or newer; published binaries for x86-64 |
 | Filesystem interface | FUSE, statically linked libfuse 3.18.3 |
@@ -224,7 +224,7 @@ before using important data. A standby does not replace a backup.
 ## Documentation applicability
 
 Current source release: **FOD 3.5.38** (2026-12-18), schema **44**. Native
-packages remain at **FOD 3.5.22** (2026-12-15). The separately published client
+package checks cover **FOD 3.5.22** (2026-12-15). The separately published client
 image is **3.5.28**, manifest digest
 `sha256:328fafa639fbf23e887722ebce85fc9941ea2910cf969ae46b00fbd6a4c94f59`.
 Its image-only build preflight passed; the 3.5.27 client passed a controlled
@@ -247,7 +247,7 @@ The installer has separate `install client` and `install pg` commands. A client 
 
 FOD **3.5.28** uses PostgreSQL schema **44** and supports PostgreSQL-coordinated whole-file copying with explicit resume/abandon behavior; see [architecture](docs/architecture.md#whole-file-copy-and-recovery). It supports an optional byte budget for the process-local recent-write cache; the setting and its limits are described in the [configuration guide](docs/configuration.md#buffering-and-cache-settings). The 3.5.28 client image includes static libfuse 3.18.3 and private libpq 18.7. Since 3.5.21, the FUSE worker default is 8 and the accepted range is 2–256; explicit single-worker settings are rejected.
 
-[Release and native packages](https://github.com/stachwk/fod/releases/tag/v3.5.22) (repository access required): DEB amd64 built and installation-tested on Ubuntu 25.10 (glibc >= 2.39), RPM EL9 x86_64 built and installation-tested on Rocky Linux 9, with SHA256SUMS. Native packages require a compatible external fusermount3 helper (3.18.3 verified) and Linux >= 6.17. Ubuntu 25.10 is the build/test environment, not a recommended new deployment (EOL). Rocky 9's stock kernel is below the FOD minimum. See [Docker installation](docs/docker-ghcr.md) for the image digest and runtime requirements.
+[Native packages](docs/linux-installation.md#native-packages) — 3.5.22 test results cover DEB amd64 built and installation-tested on Ubuntu 25.10 (glibc >= 2.39), RPM EL9 x86_64 built and installation-tested on Rocky Linux 9, with SHA256SUMS. Native packages require a compatible external fusermount3 helper (3.18.3 verified) and Linux >= 6.17. Ubuntu 25.10 is the build/test environment, not a recommended new deployment (EOL). Rocky 9's stock kernel is below the FOD minimum. See [Docker installation](docs/docker-ghcr.md) for the image digest and runtime requirements.
 
 ## Scope and license
 
