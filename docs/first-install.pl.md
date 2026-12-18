@@ -83,7 +83,7 @@ sudo mount --make-rshared /srv/fod/mount
 findmnt -T /srv/fod/mount -o TARGET,PROPAGATION
 ```
 
-**Oczekiwany wynik:** punkt `/srv/fod/mount` i propagacja `shared`. Ta konfiguracja bind mount jest tymczasowa do restartu; dla trwałego uruchamiania zastosuj jednostki systemd z [przewodnika Docker](docker-ghcr.pl.md#complete-ubuntu-host-setup) (angielska sekcja obejmuje także restart).
+**Oczekiwany wynik:** punkt `/srv/fod/mount` i propagacja `shared`. Ta konfiguracja bind mount jest tymczasowa do restartu; dla trwałego uruchamiania zastosuj jednostki systemd z [przewodnika Docker](docker-ghcr.pl.md#kompletny-host-docker-ubuntu-z-systemd) (angielska sekcja obejmuje także restart).
 
 ## 5. Pobierz obrazy i uruchom PostgreSQL
 
