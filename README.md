@@ -223,7 +223,7 @@ before using important data. A standby does not replace a backup.
 
 ## Documentation applicability
 
-Current source release: **FOD 3.5.35** (2026-12-18), schema **44**. Native
+Current source release: **FOD 3.5.36** (2026-12-18), schema **44**. Native
 packages remain at **FOD 3.5.22** (2026-12-15). The separately published client
 image is **3.5.28**, manifest digest
 `sha256:328fafa639fbf23e887722ebce85fc9941ea2910cf969ae46b00fbd6a4c94f59`.
@@ -233,7 +233,9 @@ yet had a mounted deployment test. The examples use PostgreSQL image
 `ghcr.io/stachwk/postgres-18-fod-32k:18.7`. Check tags before deployment and pin
 exact tags for repeatable installations.
 
-The 3.5.35 `fod.install` defaults to client 3.5.28. Use `--version 3.5.27` to select the previous image. A dry run shows the pinned digest without contacting GHCR.
+The 3.5.36 `fod.install` defaults to client 3.5.28. Use `--version 3.5.27` to select the previous image. A dry run shows the pinned digest without contacting GHCR.
+
+New client installations use `/srv/fod/mounts/fod/<project>/<session>`. The session identifier depends on the installation path and database connection settings. For a new installation, `--mount-dir` selects an exact unused path.
 
 Use `./fod.install install client` (or `install`) for an existing FOD database. Use `./fod.install install pg` to plan a new PostgreSQL 18.7 server with 32 KiB pages. Add `--apply --start` to create and start it. The defaults require a new directory `/opt/fod-pg`, container `fod-primary-1` and network `fod_default`. An empty local bridge owned by the FOD Compose project or labeled for this installation can be reused. Existing database volumes are not attached. Credentials are in `.env` and persistent data in `data/`. Initialize the FOD schema separately before mounting.
 
