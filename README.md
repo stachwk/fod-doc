@@ -233,28 +233,15 @@ yet had a mounted deployment test. The examples use PostgreSQL image
 `ghcr.io/stachwk/postgres-18-fod-32k:18.7`. Check tags before deployment and pin
 exact tags for repeatable installations.
 
-The FOD installer is maintained in the public [stachwk/fod-install](https://github.com/stachwk/fod-install) repository. Clone it to `~/git/fod-install` so users without access to the private FOD source can install deployments.
-
-New client installations use `/srv/fod/mounts/fod/<project>/<session>`. The session identifier depends on the installation path and database connection settings. For a new installation, `--mount-dir` selects an exact unused path.
-
-Install the public installer and choose a component:
+The installer is maintained in the public [stachwk/fod-install](https://github.com/stachwk/fod-install) repository, separately from the private FOD source. Clone the complete repository and follow its README for prerequisites, component selection, defaults, and safe apply/start steps:
 
 ```bash
 git clone https://github.com/stachwk/fod-install.git ~/git/fod-install
 cd ~/git/fod-install
-sudo ./fod.install install client
-sudo ./fod.install install pg
-sudo ./fod.install status
+./fod.install --help
 ```
 
-The client setup uses an existing FOD database. PostgreSQL setup creates a separate PostgreSQL 18.7 server with 32 KiB pages. It keeps persistent database files under `/opt/fod-pg/data` and does not initialize an FOD schema. Read the installer repository README and review its plan before adding `--apply` or `--start`.
-
-Run `sudo ./fod.install uninstall --dry-run` to identify the managed client. After stopping the client, use `sudo ./fod.install uninstall --apply` to remove its exited container and both FOD systemd units. Configuration, the shared bind mount and PostgreSQL data are preserved.
-
-Use `sudo ./fod.install uninstall client --stop --apply` to request a graceful client stop before removal. `fod` is an alias for `client`. Use `sudo ./fod.install uninstall pg --apply` only for a stopped container matching the image and data directory of `install pg`. The network and data directory are retained.
-
-Default values and supported behavior may change between FOD releases. When
-upgrading, review the configuration example shipped for the target release.
+The installer has separate `install client` and `install pg` commands. A client uses an existing FOD database and schema. PostgreSQL setup creates a separate PostgreSQL 18.7 server with 32 KiB pages under `/opt/fod-pg`; it does not initialize an FOD schema. The `status` command reports managed client deployments. See the installer README for complete install, status, and uninstall commands.
 
 ## Current capabilities and limits
 

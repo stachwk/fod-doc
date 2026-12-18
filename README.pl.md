@@ -242,25 +242,15 @@ nie testowano jeszcze na zamontowanym wdrożeniu. Wcześniejszy zakres
 walidacji dokumentacji pozostaje bez zmian poza jawnie zaktualizowanymi ustawieniami. Dokumentacją
 główną jest wersja angielska w [README](README.md).
 
-Instalator FOD jest utrzymywany w publicznym repozytorium [stachwk/fod-install](https://github.com/stachwk/fod-install). Sklonuj je do `~/git/fod-install`. Użytkownik może pobrać instalator bez dostępu do prywatnego repozytorium źródeł FOD.
-
-Nowa instalacja klienta używa ścieżki `/srv/fod/mounts/fod/<projekt>/<sesja>`. Identyfikator sesji zależy od katalogu instalacji i parametrów połączenia z bazą. Przy nowej instalacji `--mount-dir` wskazuje dokładną, niezajętą ścieżkę.
-
-Pobierz publiczny instalator i wybierz komponent:
+Instalator jest utrzymywany w publicznym repozytorium [stachwk/fod-install](https://github.com/stachwk/fod-install), oddzielnie od prywatnych źródeł FOD. Sklonuj całe repozytorium i zapoznaj się z jego README. Znajdziesz tam wymagania, wybór komponentu, wartości domyślne oraz bezpieczną kolejność użycia opcji `--apply` i `--start`:
 
 ```bash
 git clone https://github.com/stachwk/fod-install.git ~/git/fod-install
 cd ~/git/fod-install
-sudo ./fod.install install client
-sudo ./fod.install install pg
-sudo ./fod.install status
+./fod.install --help
 ```
 
-Instalacja klienta korzysta z istniejącej bazy FOD. Instalacja PostgreSQL tworzy osobny serwer PostgreSQL 18.7 ze stronami 32 KiB. Trwałe pliki bazy zapisuje w `/opt/fod-pg/data` i nie inicjalizuje schematu FOD. Przed dodaniem `--apply` lub `--start` przeczytaj README instalatora i sprawdź jego plan.
-
-Polecenie `sudo ./fod.install uninstall --dry-run` wskazuje zarządzanego klienta. Po zatrzymaniu klienta użyj `sudo ./fod.install uninstall --apply`, aby usunąć jego kontener i obie jednostki systemd FOD. Konfiguracja, współdzielone montowanie bind i dane PostgreSQL zostają zachowane.
-
-Opcja `sudo ./fod.install uninstall client --stop --apply` pozwala zatrzymać klienta przez SIGTERM przed usunięciem. Zamiast `client` można użyć `fod`. Polecenie `sudo ./fod.install uninstall pg --apply` usuwa wyłącznie zatrzymany kontener zgodny z obrazem i katalogiem danych z `install pg`. Zachowuje sieć i katalog danych.
+Instalator ma osobne polecenia `install client` i `install pg`. Klient korzysta z istniejącej bazy i schematu FOD. Instalacja PostgreSQL tworzy osobny serwer PostgreSQL 18.7 ze stronami 32 KiB w `/opt/fod-pg`; nie inicjalizuje schematu FOD. Polecenie `status` pokazuje zarządzane wdrożenia klienta. Pełne przykłady instalacji, statusu i deinstalacji znajdują się w README instalatora.
 
 ## Bieżące możliwości i ograniczenia
 
