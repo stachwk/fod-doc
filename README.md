@@ -223,19 +223,29 @@ before using important data. A standby does not replace a backup.
 
 ## Documentation applicability
 
-Current published release: **FOD 3.5.22** (2026-12-15), schema **44**.
-The exact client image `ghcr.io/stachwk/fod-client:3.5.22` was pulled and
-verified. Configuration and architecture guidance retains its earlier
-validation scope except for explicitly updated settings. The examples use PostgreSQL
-image `ghcr.io/stachwk/postgres-18-fod-32k:18.7`. Check the image tags before
-deployment and pin exact tags for repeatable installations.
+Current source release: **FOD 3.5.38** (2026-12-18), schema **44**. Native
+packages remain at **FOD 3.5.22** (2026-12-15). The separately published client
+image is **3.5.28**, manifest digest
+`sha256:328fafa639fbf23e887722ebce85fc9941ea2910cf969ae46b00fbd6a4c94f59`.
+Its image-only build preflight passed; the 3.5.27 client passed a controlled
+mounted restart and SHA-256 persistence check, while the 3.5.28 image has not
+yet had a mounted deployment test. The examples use PostgreSQL image
+`ghcr.io/stachwk/postgres-18-fod-32k:18.7`. Check tags before deployment and pin
+exact tags for repeatable installations.
 
-Default values and supported behavior may change between FOD releases. When
-upgrading, review the configuration example shipped for the target release.
+The installer is maintained in the public [stachwk/fod-install](https://github.com/stachwk/fod-install) repository, separately from the private FOD source. Clone the complete repository and follow its README for prerequisites, component selection, defaults, and safe apply/start steps:
+
+```bash
+git clone https://github.com/stachwk/fod-install.git ~/git/fod-install
+cd ~/git/fod-install
+./fod.install --help
+```
+
+The installer has separate `install client` and `install pg` commands. A client uses an existing FOD database and schema. PostgreSQL setup creates a separate PostgreSQL 18.7 server with 32 KiB pages under `/opt/fod-pg`; it does not initialize an FOD schema. The `status` command reports managed client deployments. See the installer README for complete install, status, and uninstall commands.
 
 ## Current capabilities and limits
 
-FOD **3.5.22** uses PostgreSQL schema **44** and supports PostgreSQL-coordinated whole-file copying with explicit resume/abandon behavior; see [architecture](docs/architecture.md#whole-file-copy-and-recovery). It supports an optional byte budget for the process-local recent-write cache; the setting and its limits are described in the [configuration guide](docs/configuration.md#buffering-and-cache-settings). The published 3.5.22 image includes static libfuse 3.18.3 and private libpq 18.7. Since 3.5.21, the FUSE worker default is 8 and the accepted range is 2–256; explicit single-worker settings are rejected.
+FOD **3.5.28** uses PostgreSQL schema **44** and supports PostgreSQL-coordinated whole-file copying with explicit resume/abandon behavior; see [architecture](docs/architecture.md#whole-file-copy-and-recovery). It supports an optional byte budget for the process-local recent-write cache; the setting and its limits are described in the [configuration guide](docs/configuration.md#buffering-and-cache-settings). The 3.5.28 client image includes static libfuse 3.18.3 and private libpq 18.7. Since 3.5.21, the FUSE worker default is 8 and the accepted range is 2–256; explicit single-worker settings are rejected.
 
 [Release and native packages](https://github.com/stachwk/fod/releases/tag/v3.5.22) (repository access required): DEB amd64 built and installation-tested on Ubuntu 25.10 (glibc >= 2.39), RPM EL9 x86_64 built and installation-tested on Rocky Linux 9, with SHA256SUMS. Native packages require a compatible external fusermount3 helper (3.18.3 verified) and Linux >= 6.17. Ubuntu 25.10 is the build/test environment, not a recommended new deployment (EOL). Rocky 9's stock kernel is below the FOD minimum. See [Docker installation](docs/docker-ghcr.md) for the image digest and runtime requirements.
 

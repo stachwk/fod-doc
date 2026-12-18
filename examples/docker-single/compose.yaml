@@ -23,7 +23,7 @@ services:
 
   fod-init:
     profiles: [init]
-    image: ${FOD_CLIENT_IMAGE:-ghcr.io/stachwk/fod-client:3.5.22}
+    image: ${FOD_CLIENT_IMAGE:-ghcr.io/stachwk/fod-client:3.5.28}
     restart: "no"
     environment:
       FOD_CONFIG: /etc/fod/fod.ini
@@ -42,12 +42,14 @@ services:
       - "32768"
 
   fod:
-    image: ${FOD_CLIENT_IMAGE:-ghcr.io/stachwk/fod-client:3.5.22}
+    image: ${FOD_CLIENT_IMAGE:-ghcr.io/stachwk/fod-client:3.5.28}
     container_name: fod-client
     restart: unless-stopped
     environment:
       FOD_CONFIG: /etc/fod/fod.ini
       FOD_PG_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      FOD_FUSE_FSNAME: ${FOD_FUSE_FSNAME:?set unique FOD_FUSE_FSNAME in .env}
+      FOD_MOUNT_SESSION_LOCK: /run/fod/mount-session.lock
     depends_on:
       primary:
         condition: service_healthy
@@ -58,9 +60,10 @@ services:
     security_opt:
       - apparmor=unconfined
     volumes:
+      - ${FOD_MOUNT_SESSION_LOCK_FILE:-./fod-mount-session.lock}:/run/fod/mount-session.lock
       - ./fod.ini:/etc/fod/fod.ini:ro
       - type: bind
-        source: ${FOD_MOUNT_DIR:-/srv/fod/mount}
+        source: ${FOD_MOUNT_DIR:-/srv/fod/mount-single}
         target: /mnt/fod
         bind:
           propagation: rshared
@@ -70,9 +73,8 @@ services:
       - /mnt/fod
       - -o
       - ini=/etc/fod/fod.ini,role=auto,selinux=off,acl=off
-    # Sprawdzaj typ FUSE, nie sam bind mount katalogu.
     healthcheck:
-      test: [CMD-SHELL, "grep -Eq '^[^ ]+ /mnt/fod fuse' /proc/mounts"]
+      test: [CMD-SHELL, 'test -n "$$FOD_FUSE_FSNAME" && findmnt -rn -M /mnt/fod -o FSTYPE,SOURCE | grep -Fx "fuse $$FOD_FUSE_FSNAME"']
       interval: 3s
       timeout: 5s
       retries: 30

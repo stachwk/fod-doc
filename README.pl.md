@@ -231,15 +231,30 @@ zapasowe i odtwarzanie. Standby nie zastępuje kopii zapasowej.
 
 Dokumentacja opisuje bieżący kontrakt użytkowy. Wartości domyślne mogą się
 zmienić między wydaniami; po aktualizacji sprawdź wersję i przykład INI
-dołączone do danego wydania. Aktualne wydanie **FOD 3.5.22** opublikowano 15 grudnia 2026 r.
-Pobrano i zweryfikowano obraz `ghcr.io/stachwk/fod-client:3.5.22`.
-Wcześniejszy zakres walidacji dokumentacji pozostaje bez zmian poza
-jawnie zaktualizowanymi ustawieniami. Dokumentacją
+dołączone do danego wydania. Aktualne wydanie źródeł to **FOD 3.5.38**
+(18 grudnia 2026 r.), schemat **44**. Pakiety natywne pozostają w wersji
+**FOD 3.5.22** (15 grudnia 2026 r.). Opublikowano obraz klienta **3.5.28**,
+digest
+`sha256:328fafa639fbf23e887722ebce85fc9941ea2910cf969ae46b00fbd6a4c94f59`.
+Preflight obrazu zakończył się powodzeniem. Klient 3.5.27 przeszedł kontrolowany
+restart zamontowanego systemu plików i test trwałości SHA-256; obrazu 3.5.28
+nie testowano jeszcze na zamontowanym wdrożeniu. Wcześniejszy zakres
+walidacji dokumentacji pozostaje bez zmian poza jawnie zaktualizowanymi ustawieniami. Dokumentacją
 główną jest wersja angielska w [README](README.md).
+
+Instalator jest utrzymywany w publicznym repozytorium [stachwk/fod-install](https://github.com/stachwk/fod-install), oddzielnie od prywatnych źródeł FOD. Sklonuj całe repozytorium i zapoznaj się z jego README. Znajdziesz tam wymagania, wybór komponentu, wartości domyślne oraz bezpieczną kolejność użycia opcji `--apply` i `--start`:
+
+```bash
+git clone https://github.com/stachwk/fod-install.git ~/git/fod-install
+cd ~/git/fod-install
+./fod.install --help
+```
+
+Instalator ma osobne polecenia `install client` i `install pg`. Klient korzysta z istniejącej bazy i schematu FOD. Instalacja PostgreSQL tworzy osobny serwer PostgreSQL 18.7 ze stronami 32 KiB w `/opt/fod-pg`; nie inicjalizuje schematu FOD. Polecenie `status` pokazuje zarządzane wdrożenia klienta. Pełne przykłady instalacji, statusu i deinstalacji znajdują się w README instalatora.
 
 ## Bieżące możliwości i ograniczenia
 
-FOD **3.5.22** wymaga schematu PostgreSQL **44** i obsługuje kopiowanie całego pliku z kontrolowanym wznowieniem lub porzuceniem. Szczegóły: [architektura](docs/architecture.pl.md#kopiowanie-całego-pliku-i-odzyskiwanie). Zmiany 3.4.667–3.4.676 poprawiają atomowość buforowania i ograniczają zbędne kopie pamięci. Wyniki pomiarów PostgreSQL nie oznaczają zmiany ustawień domyślnych. Od FOD 3.5.21 domyślna liczba wątków FUSE wynosi 8, zakres 2–256; wartość 1 jest odrzucana. Obraz 3.5.22 zawiera statyczną libfuse 3.18.3 i prywatną libpq 18.7.
+FOD **3.5.28** wymaga schematu PostgreSQL **44** i obsługuje kopiowanie całego pliku z kontrolowanym wznowieniem lub porzuceniem. Szczegóły: [architektura](docs/architecture.pl.md#kopiowanie-całego-pliku-i-odzyskiwanie). Zmiany 3.4.667–3.4.676 poprawiają atomowość buforowania i ograniczają zbędne kopie pamięci. Wyniki pomiarów PostgreSQL nie oznaczają zmiany ustawień domyślnych. Od FOD 3.5.21 domyślna liczba wątków FUSE wynosi 8, zakres 2–256; wartość 1 jest odrzucana. Obraz klienta 3.5.28 zawiera statyczną libfuse 3.18.3 i prywatną libpq 18.7.
 
 [Wydanie i pakiety](https://github.com/stachwk/fod/releases/tag/v3.5.22) (wymagany dostęp do repozytorium): DEB amd64 zbudowany i sprawdzony instalacyjnie na Ubuntu 25.10 (glibc >= 2.39), RPM EL9 x86_64 zbudowany i sprawdzony instalacyjnie na Rocky Linux 9, oraz SHA256SUMS. Pakiety natywne wymagają zgodnego zewnętrznego fusermount3 (zweryfikowano 3.18.3) oraz jądra Linux >= 6.17. Ubuntu 25.10 to środowisko budowy/testu, nie zalecane nowe wdrożenie (EOL). Standardowe jądro Rocky 9 jest za stare dla FOD. Digest i wymagania obrazu opisano w [instrukcji Docker](docs/docker-ghcr.pl.md).
 

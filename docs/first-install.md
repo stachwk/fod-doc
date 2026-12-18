@@ -4,7 +4,7 @@
 
 **Scope:** FOD 3.5.22, PostgreSQL 18.7 (32 KiB image), schema 44. This is a **first-install walkthrough** for one x86-64 Linux host, one PostgreSQL primary, and one FOD client using Docker Compose. It is not an upgrade or production deployment procedure.
 
-> **Validation status:** Commands are based on the published `examples/docker-single/` files and the existing Docker guide. A manual first-install run passed on lt7300 (2026-12-17), but not on an independent clean host. A restart test revealed an unresolved Docker/FUSE mount lifecycle issue. Do not treat it as a certified deployment.
+> **Validation status:** Commands are based on the published `examples/docker-single/` files and the existing Docker guide. A manual first-install run passed on one host (2026-12-17), but not on an independent clean host. A restart test revealed an unresolved Docker/FUSE mount lifecycle issue. Do not treat it as a certified deployment.
 
 ## 1. Check prerequisites
 
@@ -137,7 +137,7 @@ Expect the verification text and a SHA-256 checksum. This basic smoke test does 
 | `Transport endpoint is not connected` | Disconnected FUSE mount after client termination. Do not write to the path; confirm the client is stopped before considering an unmount. |
 | Permission denied | `allow_other=false`, UID/GID and file permissions; do not use `chmod 777`. |
 
-**Restart caveat (observed on lt7300, 2026-12-17):** `docker compose restart fod` failed with `mkdir /srv/fod/mount: file exists` and left disconnected propagated FUSE mounts on the host. Only after confirming the client had exited, one controlled `umount /srv/fod/mount` removed the related FUSE entries; `docker compose start fod` restored the mount with matching SHA-256. This is a **single recovery observation**, not a generic automated cleanup recipe. Inspect mount topology and ensure no active client before unmounting. Do not use lazy unmount, delete PostgreSQL volumes, or rerun initialization. Root cause remains unconfirmed. Keep `rshared` for container-to-host FUSE propagation; `rslave` is not a drop-in replacement.
+**Restart caveat (observed on one host, 2026-12-17):** `docker compose restart fod` failed with `mkdir /srv/fod/mount: file exists` and left disconnected propagated FUSE mounts on the host. Only after confirming the client had exited, one controlled `umount /srv/fod/mount` removed the related FUSE entries; `docker compose start fod` restored the mount with matching SHA-256. This is a **single recovery observation**, not a generic automated cleanup recipe. Inspect mount topology and ensure no active client before unmounting. Do not use lazy unmount, delete PostgreSQL volumes, or rerun initialization. Root cause remains unconfirmed. Keep `rshared` for container-to-host FUSE propagation; `rslave` is not a drop-in replacement.
 
 See [troubleshooting](troubleshooting.md), [security](security.md), and [backup/recovery](backup-recovery.md).
 

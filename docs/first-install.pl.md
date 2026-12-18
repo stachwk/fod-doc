@@ -4,7 +4,7 @@
 
 **Zakres:** FOD 3.5.22, PostgreSQL 18.7 (obraz 32 KiB), schemat 44. Jest to **instrukcja pierwszego uruchomienia** na pojedynczym hoście Linux x86-64, z jednym PostgreSQL primary i klientem FOD w Docker Compose. Nie służy do aktualizacji istniejącej bazy ani do wdrożenia produkcyjnego.
 
-> **Status weryfikacji:** polecenia opracowano na podstawie opublikowanych plików `examples/docker-single/` i istniejącej instrukcji Docker. Scenariusz przeszedł ręczny test pierwszego uruchomienia na lt7300 (2026-12-17), ale nie na niezależnym czystym hoście. Test restartu wykazał nierozwiązany problem montowania Docker/FUSE; nie jest to certyfikowana instalacja.
+> **Status weryfikacji:** polecenia opracowano na podstawie opublikowanych plików `examples/docker-single/` i istniejącej instrukcji Docker. Scenariusz przeszedł ręczny test pierwszego uruchomienia na jednym hoście (2026-12-17), ale nie na niezależnym czystym hoście. Test restartu wykazał nierozwiązany problem montowania Docker/FUSE; nie jest to certyfikowana instalacja.
 
 ## 1. Sprawdź wymagania
 
@@ -83,7 +83,7 @@ sudo mount --make-rshared /srv/fod/mount
 findmnt -T /srv/fod/mount -o TARGET,PROPAGATION
 ```
 
-**Oczekiwany wynik:** punkt `/srv/fod/mount` i propagacja `shared`. Ta konfiguracja bind mount jest tymczasowa do restartu; dla trwałego uruchamiania zastosuj jednostki systemd z [przewodnika Docker](docker-ghcr.pl.md#complete-ubuntu-host-setup) (angielska sekcja obejmuje także restart).
+**Oczekiwany wynik:** punkt `/srv/fod/mount` i propagacja `shared`. Ta konfiguracja bind mount jest tymczasowa do restartu; dla trwałego uruchamiania zastosuj jednostki systemd z [przewodnika Docker](docker-ghcr.pl.md#kompletny-host-docker-ubuntu-z-systemd) (angielska sekcja obejmuje także restart).
 
 ## 5. Pobierz obrazy i uruchom PostgreSQL
 
@@ -150,7 +150,7 @@ sudo docker exec fod-client /bin/sh -c '
 | `Transport endpoint is not connected` | Rozłączone montowanie FUSE po zakończeniu klienta. Nie zapisuj danych do ścieżki; przed ewentualnym `umount` potwierdź, że klient nie działa. |
 | `Permission denied` | `allow_other=false`, UID/GID i prawa dostępu; nie ustawiaj `chmod 777`. |
 
-**Uwaga dotycząca restartu (potwierdzony przypadek lt7300, 2026-12-17):** `docker compose restart fod` nie uruchomił klienta ponownie; Docker zgłosił `mkdir /srv/fod/mount: file exists`, a na hoście pozostał rozłączony FUSE. Po potwierdzeniu zatrzymania klienta pojedyncze kontrolowane `umount /srv/fod/mount` usunęło powiązane wpisy FUSE, a `docker compose start fod` przywróciło montowanie i zgodność SHA-256. To **opis jednego odzyskania**, nie ogólna instrukcja automatycznego odmontowania: przed takim działaniem należy zbadać drzewo montowań i upewnić się, że nie istnieje aktywny klient. Nie stosuj `umount -l`, nie kasuj wolumenów PostgreSQL i nie wykonuj ponownie `mkfs.fod init`.
+**Uwaga dotycząca restartu (potwierdzony przypadek na jednym hoście, 2026-12-17):** `docker compose restart fod` nie uruchomił klienta ponownie; Docker zgłosił `mkdir /srv/fod/mount: file exists`, a na hoście pozostał rozłączony FUSE. Po potwierdzeniu zatrzymania klienta pojedyncze kontrolowane `umount /srv/fod/mount` usunęło powiązane wpisy FUSE, a `docker compose start fod` przywróciło montowanie i zgodność SHA-256. To **opis jednego odzyskania**, nie ogólna instrukcja automatycznego odmontowania: przed takim działaniem należy zbadać drzewo montowań i upewnić się, że nie istnieje aktywny klient. Nie stosuj `umount -l`, nie kasuj wolumenów PostgreSQL i nie wykonuj ponownie `mkfs.fod init`.
 
 **Stan:** przyczyna źródłowa restartu pozostaje niepotwierdzona. `rshared` jest potrzebne do propagacji FUSE z kontenera na host; nie zastępuj go `rslave` bez zmiany architektury.
 
