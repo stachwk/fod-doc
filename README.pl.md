@@ -231,7 +231,7 @@ zapasowe i odtwarzanie. Standby nie zastępuje kopii zapasowej.
 
 Dokumentacja opisuje bieżący kontrakt użytkowy. Wartości domyślne mogą się
 zmienić między wydaniami; po aktualizacji sprawdź wersję i przykład INI
-dołączone do danego wydania. Aktualne wydanie źródeł to **FOD 3.5.29**
+dołączone do danego wydania. Aktualne wydanie źródeł to **FOD 3.5.31**
 (18 grudnia 2026 r.), schemat **44**. Pakiety natywne pozostają w wersji
 **FOD 3.5.22** (15 grudnia 2026 r.). Opublikowano obraz klienta **3.5.28**,
 digest
@@ -242,7 +242,9 @@ nie testowano jeszcze na zamontowanym wdrożeniu. Wcześniejszy zakres
 walidacji dokumentacji pozostaje bez zmian poza jawnie zaktualizowanymi ustawieniami. Dokumentacją
 główną jest wersja angielska w [README](README.md).
 
-Instalator `fod.install` z wydania 3.5.29 domyślnie wybiera klienta 3.5.28. Opcja `--version 3.5.27` wybiera poprzedni obraz. Tryb próbny pokazuje przypięty digest bez łączenia z GHCR.
+Instalator `fod.install` z wydania 3.5.31 domyślnie wybiera klienta 3.5.28. Opcja `--version 3.5.27` wybiera poprzedni obraz. Tryb próbny pokazuje przypięty digest bez łączenia z GHCR.
+
+Polecenie `sudo ./fod.install uninstall --dry-run` wskazuje zarządzanego klienta. Po zatrzymaniu klienta użyj `sudo ./fod.install uninstall --apply`, aby usunąć jego kontener i obie jednostki systemd FOD. Konfiguracja, współdzielone montowanie bind i dane PostgreSQL zostają zachowane.
 
 ## Bieżące możliwości i ograniczenia
 
