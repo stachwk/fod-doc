@@ -231,7 +231,7 @@ zapasowe i odtwarzanie. Standby nie zastępuje kopii zapasowej.
 
 Dokumentacja opisuje bieżący kontrakt użytkowy. Wartości domyślne mogą się
 zmienić między wydaniami; po aktualizacji sprawdź wersję i przykład INI
-dołączone do danego wydania. Aktualne wydanie źródeł to **FOD 3.5.37**
+dołączone do danego wydania. Aktualne wydanie źródeł to **FOD 3.5.38**
 (18 grudnia 2026 r.), schemat **44**. Pakiety natywne pozostają w wersji
 **FOD 3.5.22** (15 grudnia 2026 r.). Opublikowano obraz klienta **3.5.28**,
 digest
@@ -242,13 +242,21 @@ nie testowano jeszcze na zamontowanym wdrożeniu. Wcześniejszy zakres
 walidacji dokumentacji pozostaje bez zmian poza jawnie zaktualizowanymi ustawieniami. Dokumentacją
 główną jest wersja angielska w [README](README.md).
 
-Instalator `fod.install` z wydania 3.5.37 domyślnie wybiera klienta 3.5.28. Opcja `--version 3.5.27` wybiera poprzedni obraz. Tryb próbny pokazuje przypięty digest bez łączenia z GHCR.
+Instalator FOD jest utrzymywany w publicznym repozytorium [stachwk/fod-install](https://github.com/stachwk/fod-install). Sklonuj je do `~/git/fod-install`. Użytkownik może pobrać instalator bez dostępu do prywatnego repozytorium źródeł FOD.
 
 Nowa instalacja klienta używa ścieżki `/srv/fod/mounts/fod/<projekt>/<sesja>`. Identyfikator sesji zależy od katalogu instalacji i parametrów połączenia z bazą. Przy nowej instalacji `--mount-dir` wskazuje dokładną, niezajętą ścieżkę.
 
-Dla istniejącej bazy FOD wybierz `./fod.install install client` (lub `install`). Polecenie `./fod.install install pg` pokazuje plan nowego serwera PostgreSQL 18.7 ze stronami 32 KiB. Dodaj `--apply --start`, aby go utworzyć i uruchomić. Domyślnie wymagane są nowy katalog `/opt/fod-pg`, kontener `fod-pg-primary-1` i sieć `fod-pg-network`. Instalator może ponownie użyć pustej lokalnej sieci bridge instalatora PostgreSQL lub oznaczonej dla tej instalacji. Nie podłącza wcześniejszych wolumenów bazy. Dane dostępowe trafiają do `.env`, a dane serwera do `data/`. Przed montowaniem trzeba osobno zainicjalizować schemat FOD.
+Pobierz publiczny instalator i wybierz komponent:
 
-Polecenie `sudo ./fod.install status` pokazuje stan usług, kontenera i montowania. Jeśli po instalacji w istniejącym katalogu widzisz `PREPARED`, uruchom `sudo ./fod.install install --in-place --apply --start` z opcjami użytymi podczas instalacji.
+```bash
+git clone https://github.com/stachwk/fod-install.git ~/git/fod-install
+cd ~/git/fod-install
+sudo ./fod.install install client
+sudo ./fod.install install pg
+sudo ./fod.install status
+```
+
+Instalacja klienta korzysta z istniejącej bazy FOD. Instalacja PostgreSQL tworzy osobny serwer PostgreSQL 18.7 ze stronami 32 KiB. Trwałe pliki bazy zapisuje w `/opt/fod-pg/data` i nie inicjalizuje schematu FOD. Przed dodaniem `--apply` lub `--start` przeczytaj README instalatora i sprawdź jego plan.
 
 Polecenie `sudo ./fod.install uninstall --dry-run` wskazuje zarządzanego klienta. Po zatrzymaniu klienta użyj `sudo ./fod.install uninstall --apply`, aby usunąć jego kontener i obie jednostki systemd FOD. Konfiguracja, współdzielone montowanie bind i dane PostgreSQL zostają zachowane.
 

@@ -223,7 +223,7 @@ before using important data. A standby does not replace a backup.
 
 ## Documentation applicability
 
-Current source release: **FOD 3.5.37** (2026-12-18), schema **44**. Native
+Current source release: **FOD 3.5.38** (2026-12-18), schema **44**. Native
 packages remain at **FOD 3.5.22** (2026-12-15). The separately published client
 image is **3.5.28**, manifest digest
 `sha256:328fafa639fbf23e887722ebce85fc9941ea2910cf969ae46b00fbd6a4c94f59`.
@@ -233,13 +233,21 @@ yet had a mounted deployment test. The examples use PostgreSQL image
 `ghcr.io/stachwk/postgres-18-fod-32k:18.7`. Check tags before deployment and pin
 exact tags for repeatable installations.
 
-The 3.5.37 `fod.install` defaults to client 3.5.28. Use `--version 3.5.27` to select the previous image. A dry run shows the pinned digest without contacting GHCR.
+The FOD installer is maintained in the public [stachwk/fod-install](https://github.com/stachwk/fod-install) repository. Clone it to `~/git/fod-install` so users without access to the private FOD source can install deployments.
 
 New client installations use `/srv/fod/mounts/fod/<project>/<session>`. The session identifier depends on the installation path and database connection settings. For a new installation, `--mount-dir` selects an exact unused path.
 
-Use `./fod.install install client` (or `install`) for an existing FOD database. Use `./fod.install install pg` to plan a new PostgreSQL 18.7 server with 32 KiB pages. Add `--apply --start` to create and start it. The defaults require a new directory `/opt/fod-pg`, container `fod-pg-primary-1` and network `fod-pg-network`. An empty local bridge owned by the installer or labeled for this installation can be reused. Existing database volumes are not attached. Credentials are in `.env` and persistent data in `data/`. Initialize the FOD schema separately before mounting.
+Install the public installer and choose a component:
 
-Use `sudo ./fod.install status` to check the services, container and mount. If the state is `PREPARED` after an in-place installation, run `sudo ./fod.install install --in-place --apply --start` with the original options.
+```bash
+git clone https://github.com/stachwk/fod-install.git ~/git/fod-install
+cd ~/git/fod-install
+sudo ./fod.install install client
+sudo ./fod.install install pg
+sudo ./fod.install status
+```
+
+The client setup uses an existing FOD database. PostgreSQL setup creates a separate PostgreSQL 18.7 server with 32 KiB pages. It keeps persistent database files under `/opt/fod-pg/data` and does not initialize an FOD schema. Read the installer repository README and review its plan before adding `--apply` or `--start`.
 
 Run `sudo ./fod.install uninstall --dry-run` to identify the managed client. After stopping the client, use `sudo ./fod.install uninstall --apply` to remove its exited container and both FOD systemd units. Configuration, the shared bind mount and PostgreSQL data are preserved.
 
