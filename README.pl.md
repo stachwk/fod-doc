@@ -231,7 +231,7 @@ zapasowe i odtwarzanie. Standby nie zastępuje kopii zapasowej.
 
 Dokumentacja opisuje bieżący kontrakt użytkowy. Wartości domyślne mogą się
 zmienić między wydaniami; po aktualizacji sprawdź wersję i przykład INI
-dołączone do danego wydania. Aktualne wydanie źródeł to **FOD 3.5.28**
+dołączone do danego wydania. Aktualne wydanie źródeł to **FOD 3.5.29**
 (18 grudnia 2026 r.), schemat **44**. Pakiety natywne pozostają w wersji
 **FOD 3.5.22** (15 grudnia 2026 r.). Opublikowano obraz klienta **3.5.28**,
 digest
@@ -241,6 +241,8 @@ restart zamontowanego systemu plików i test trwałości SHA-256; obrazu 3.5.28
 nie testowano jeszcze na zamontowanym wdrożeniu. Wcześniejszy zakres
 walidacji dokumentacji pozostaje bez zmian poza jawnie zaktualizowanymi ustawieniami. Dokumentacją
 główną jest wersja angielska w [README](README.md).
+
+Instalator `fod.install` z wydania 3.5.29 domyślnie wybiera klienta 3.5.28. Opcja `--version 3.5.27` wybiera poprzedni obraz. Tryb próbny pokazuje przypięty digest bez łączenia z GHCR.
 
 ## Bieżące możliwości i ograniczenia
 

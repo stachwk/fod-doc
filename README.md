@@ -223,7 +223,7 @@ before using important data. A standby does not replace a backup.
 
 ## Documentation applicability
 
-Current source release: **FOD 3.5.28** (2026-12-18), schema **44**. Native
+Current source release: **FOD 3.5.29** (2026-12-18), schema **44**. Native
 packages remain at **FOD 3.5.22** (2026-12-15). The separately published client
 image is **3.5.28**, manifest digest
 `sha256:328fafa639fbf23e887722ebce85fc9941ea2910cf969ae46b00fbd6a4c94f59`.
@@ -232,6 +232,8 @@ mounted restart and SHA-256 persistence check, while the 3.5.28 image has not
 yet had a mounted deployment test. The examples use PostgreSQL image
 `ghcr.io/stachwk/postgres-18-fod-32k:18.7`. Check tags before deployment and pin
 exact tags for repeatable installations.
+
+The 3.5.29 `fod.install` defaults to client 3.5.28. Use `--version 3.5.27` to select the previous image. A dry run shows the pinned digest without contacting GHCR.
 
 Default values and supported behavior may change between FOD releases. When
 upgrading, review the configuration example shipped for the target release.
