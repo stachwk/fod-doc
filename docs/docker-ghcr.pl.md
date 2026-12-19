@@ -10,8 +10,7 @@ Zobacz [zgodność hosta Linux](linux-installation.pl.md) i
 
 Klient FOD **3.5.28** został opublikowany w GHCR 18 grudnia 2026 r. Preflight
 obrazu zakończył się powodzeniem na amd64. Klient 3.5.27 przeszedł kontrolowany
-restart zamontowanego systemu plików i test trwałości SHA-256; obrazu 3.5.28
-nie testowano jeszcze na zamontowanym wdrożeniu. Prywatna libpq 18.7,
+restart zamontowanego systemu plików i test trwałości SHA-256. W obrazie 3.5.28 sprawdzono zapis i odczyt przez FUSE na dwóch hostach oraz odrzucanie zapisu w trybie `readonly` (EROFS). Prywatna libpq 18.7,
 statyczna libfuse 3.18.3.
 Digest manifestu klienta: `sha256:328fafa639fbf23e887722ebce85fc9941ea2910cf969ae46b00fbd6a4c94f59`.
 
@@ -441,6 +440,55 @@ Ogranicz dostęp do tych portów firewallem do hostów FOD i wymaganych hostów
 replikacji. Dla ruchu między hostami skonfiguruj TLS w `[database]` (`sslmode`,
 `sslrootcert` i opcjonalnie certyfikat klienta); nie wystawiaj PostgreSQL
 publicznie do Internetu. Zwykła sieć bridge Docker Compose nie łączy hostów.
+
+## PostgreSQL na wielu hostach z publicznym instalatorem
+
+Na obu hostach uruchamiaj polecenia z katalogu [fod-install](https://github.com/stachwk/fod-install). Sprawdź w `./fod.install --help` obsługę `master` i `slave`. Bez `--mode` serwer działa samodzielnie. Podstaw własne adresy LAN, konto SSH i katalog domowy. Ogranicz dostęp do portów do zaufanych hostów i skonfiguruj TLS. Na hoście A uruchom primary.
+
+```bash
+sudo ./fod.install install pg --mode master --target /opt/fod-pg \
+  --publish-port 15432 --bind-address 192.0.2.10 --apply --start
+```
+
+Na A przekaż poświadczenia na B do nowego pliku. SSH służy wyłącznie do przesłania pliku. PostgreSQL korzysta bezpośrednio z portów Docker.
+
+```bash
+sudo grep -E '^(POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|FOD_REPLICATION_USER|FOD_REPLICATION_PASSWORD)=' /opt/fod-pg/.env \
+  | ssh operator@192.0.2.20 'umask 077; set -C; cat > /home/operator/fod-primary.env'
+```
+
+Na B uruchom replikę. Kolejne repliki współdzielą konto replikacji, ale wymagają odrębnych ścieżek target i nazw kontenerów. Na tym samym adresie wybierz różne porty. Replikacja jest asynchroniczna, bez automatycznej promocji.
+
+```bash
+sudo ./fod.install install pg --mode slave --target /opt/fod-pg-slave-b \
+  --pg-container fod-pg-slave-b --network fod-pg-b \
+  --primary-host 192.0.2.10 --primary-port 15432 \
+  --replication-env-file /home/operator/fod-primary.env \
+  --publish-port 15442 --bind-address 192.0.2.20 --apply --start
+```
+
+Na A po potwierdzeniu gotowości serwera zainicjalizuj schemat 44 tylko raz w nowej, pustej bazie. Replika otrzyma schemat przez replikację.
+
+```bash
+sudo ./fod.install init pg --target /opt/fod-pg \
+  --pg-container fod-pg-primary-1 --network fod-pg-network
+```
+
+Na B lokalny kontener dostarcza poświadczenia i narzędzie do sprawdzenia schematu. Oba klienty łączą się z primary na A, bo nawet `readonly` zapisuje stan sesji i dzierżaw otwartych plików. Port repliki `192.0.2.20:15442` obsługuje odczyty SQL. Sam standby nie wystarcza do montowania FOD.
+
+```bash
+sudo ./fod.install install client --target /opt/fod-client-rw-b \
+  --mode readwrite --pg-container fod-pg-slave-b \
+  --pg-host 192.0.2.10 --pg-port 15432 --network fod-pg-b \
+  --apply --start
+
+sudo ./fod.install install client --target /opt/fod-client-ro-b \
+  --mode readonly --pg-container fod-pg-slave-b \
+  --pg-host 192.0.2.10 --pg-port 15432 --network fod-pg-b \
+  --apply --start
+```
+
+Sprawdź ścieżki przez `sudo ./fod.install status --target /opt/fod-client-rw-b` i analogicznie dla `/opt/fod-client-ro-b`. Po potwierdzeniu obu montowań FUSE zapisz plik testowy przez RW i odczytaj go przez RO. Próba zapisu przez RO powinna zwrócić `EROFS`. Sprawdzono działanie klientów 3.5.28 na dwóch hostach. Pełnej procedury na czystych hostach nie testowano.
 
 ## Zatrzymanie i trwałość danych
 

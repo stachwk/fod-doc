@@ -228,8 +228,7 @@ package checks cover **FOD 3.5.22** (2026-12-15). The separately published clien
 image is **3.5.28**, manifest digest
 `sha256:328fafa639fbf23e887722ebce85fc9941ea2910cf969ae46b00fbd6a4c94f59`.
 Its image-only build preflight passed; the 3.5.27 client passed a controlled
-mounted restart and SHA-256 persistence check, while the 3.5.28 image has not
-yet had a mounted deployment test. The examples use PostgreSQL image
+mounted restart and SHA-256 persistence check. With 3.5.28, two-host checks covered FUSE writes, reads and rejection of writes on a `readonly` mount (EROFS). The examples use PostgreSQL image
 `ghcr.io/stachwk/postgres-18-fod-32k:18.7`. Check tags before deployment and pin
 exact tags for repeatable installations.
 
@@ -242,6 +241,8 @@ cd ~/git/fod-install
 ```
 
 The installer has separate `install client` and `install pg` commands. A client uses an existing FOD database and schema. PostgreSQL setup creates a separate PostgreSQL 18.7 server with 32 KiB pages under `/opt/fod-pg`; it does not initialize an FOD schema. The `status` command reports managed client deployments. See the installer README for complete install, status, and uninstall commands.
+
+[LAN example with master/slave and RW/RO clients](docs/docker-ghcr.md#multi-host-postgresql-with-the-public-installer)
 
 ## Current capabilities and limits
 
