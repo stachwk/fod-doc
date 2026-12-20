@@ -12,7 +12,7 @@ FOD client **3.5.28** was published in GHCR on **2026-12-18**. The image-only
 build preflight passed for amd64. Private libpq 18.7, static libfuse 3.18.3.
 Client manifest digest: `sha256:328fafa639fbf23e887722ebce85fc9941ea2910cf969ae46b00fbd6a4c94f59`.
 The 3.5.27 client passed a controlled mounted restart and SHA-256 persistence
-check; 3.5.28 has not yet had a mounted deployment test.
+check. With 3.5.28, two-host checks covered FUSE writes, reads and rejection of writes on a `readonly` mount (EROFS).
 The examples use PostgreSQL image `ghcr.io/stachwk/postgres-18-fod-32k:18.7`.
 
 ```text
@@ -324,6 +324,55 @@ disabled by default. FOD does not promote a new primary. This example is not
 automatic failover and does not protect against host loss when both database
 servers run on one machine. Failover needs a separately tested promotion and
 fencing mechanism, while FOD endpoints must preserve one logical write order.
+
+## Multi-host PostgreSQL with the public installer
+
+Run commands from [fod-install](https://github.com/stachwk/fod-install) on both hosts. Check that `./fod.install --help` lists `master` and `slave`. Without `--mode`, PostgreSQL runs standalone. Substitute your LAN addresses, SSH account and home directory. Restrict ports to trusted hosts and configure TLS. Start the primary on host A.
+
+```bash
+sudo ./fod.install install pg --mode master --target /opt/fod-pg \
+  --publish-port 15432 --bind-address 192.0.2.10 --apply --start
+```
+
+On A, transfer credentials to a new file on B. SSH only transfers the file. PostgreSQL connects directly over Docker published ports.
+
+```bash
+sudo grep -E '^(POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|FOD_REPLICATION_USER|FOD_REPLICATION_PASSWORD)=' /opt/fod-pg/.env \
+  | ssh operator@192.0.2.20 'umask 077; set -C; cat > /home/operator/fod-primary.env'
+```
+
+Start the replica on B. Additional replicas share the replication account but need distinct target paths and container names. Use different ports on the same address. Replication is asynchronous with no automatic promotion.
+
+```bash
+sudo ./fod.install install pg --mode slave --target /opt/fod-pg-slave-b \
+  --pg-container fod-pg-slave-b --network fod-pg-b \
+  --primary-host 192.0.2.10 --primary-port 15432 \
+  --replication-env-file /home/operator/fod-primary.env \
+  --publish-port 15442 --bind-address 192.0.2.20 --apply --start
+```
+
+Once the server is ready, initialize schema 44 once on A in the new empty database. The schema replicates to B.
+
+```bash
+sudo ./fod.install init pg --target /opt/fod-pg \
+  --pg-container fod-pg-primary-1 --network fod-pg-network
+```
+
+On B, the local container provides credentials and the tool for checking the schema. Both clients connect to the primary on A because even `readonly` updates session and open-file lease state. The replica at `192.0.2.20:15442` serves SQL reads. A standby alone cannot support a FOD mount.
+
+```bash
+sudo ./fod.install install client --target /opt/fod-client-rw-b \
+  --mode readwrite --pg-container fod-pg-slave-b \
+  --pg-host 192.0.2.10 --pg-port 15432 --network fod-pg-b \
+  --apply --start
+
+sudo ./fod.install install client --target /opt/fod-client-ro-b \
+  --mode readonly --pg-container fod-pg-slave-b \
+  --pg-host 192.0.2.10 --pg-port 15432 --network fod-pg-b \
+  --apply --start
+```
+
+Find the mount paths with `sudo ./fod.install status --target /opt/fod-client-rw-b` and repeat for `/opt/fod-client-ro-b`. Confirm both FUSE mounts, write a test file through RW and read it through RO. Writing through RO should return `EROFS`. Two-host checks covered 3.5.28 clients. The full procedure on fresh hosts has not been tested.
 
 ## Run the FOD client on another host
 

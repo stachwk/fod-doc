@@ -6,7 +6,7 @@ Punkt odniesienia: źródła FOD 3.4.676, schemat 44. Sprawdź niezależnie
 wersję zainstalowaną i docelową. Najnowszy opublikowany obraz klienta to 3.5.28
 (kontrakt schematu 44); preflight obrazu zakończył się powodzeniem. Klient
 3.5.27 przeszedł kontrolowany restart zamontowanego systemu plików i test
-trwałości SHA-256; obrazu 3.5.28 nie testowano jeszcze na zamontowanym wdrożeniu.
+trwałości SHA-256. W obrazie 3.5.28 sprawdzono zapis i odczyt przez FUSE na dwóch hostach oraz odrzucanie zapisu w trybie `readonly` (EROFS).
 Nie oznacza to zgodności mieszanych wersji. Przed aktualizacją usuń jawne
 ustawienie jednego wątku FUSE, niedozwolone od wersji 3.5.21.
 

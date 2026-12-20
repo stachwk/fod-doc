@@ -237,8 +237,7 @@ dołączone do danego wydania. Aktualne wydanie źródeł to **FOD 3.5.38**
 digest
 `sha256:328fafa639fbf23e887722ebce85fc9941ea2910cf969ae46b00fbd6a4c94f59`.
 Preflight obrazu zakończył się powodzeniem. Klient 3.5.27 przeszedł kontrolowany
-restart zamontowanego systemu plików i test trwałości SHA-256; obrazu 3.5.28
-nie testowano jeszcze na zamontowanym wdrożeniu. Wcześniejszy zakres
+restart zamontowanego systemu plików i test trwałości SHA-256. W obrazie 3.5.28 sprawdzono zapis i odczyt przez FUSE na dwóch hostach oraz odrzucanie zapisu w trybie `readonly` (EROFS). Wcześniejszy zakres
 walidacji dokumentacji pozostaje bez zmian poza jawnie zaktualizowanymi ustawieniami. Dokumentacją
 główną jest wersja angielska w [README](README.md).
 
@@ -251,6 +250,8 @@ cd ~/git/fod-install
 ```
 
 Instalator ma osobne polecenia `install client` i `install pg`. Klient korzysta z istniejącej bazy i schematu FOD. Instalacja PostgreSQL tworzy osobny serwer PostgreSQL 18.7 ze stronami 32 KiB w `/opt/fod-pg`; nie inicjalizuje schematu FOD. Polecenie `status` pokazuje zarządzane wdrożenia klienta. Pełne przykłady instalacji, statusu i deinstalacji znajdują się w README instalatora.
+
+[Przykład instalacji master/slave i klientów RW/RO w LAN](docs/docker-ghcr.pl.md#postgresql-na-wielu-hostach-z-publicznym-instalatorem)
 
 ## Bieżące możliwości i ograniczenia
 
