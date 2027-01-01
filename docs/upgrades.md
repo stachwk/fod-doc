@@ -9,6 +9,13 @@ mounted restart and SHA-256 persistence check. With 3.5.28, two-host checks cove
 This does not establish mixed-version compatibility. Since 3.5.21,
 replace explicit single-worker FUSE configurations before upgrading.
 
+Source builds from FOD 3.5.103 require schema 45. A fresh initialization
+creates the complete session and lock schema. For an existing schema 44
+filesystem, use the matching target administrative tool to run the offline
+upgrade in section 3, including when a previous read-write mount already
+created the runtime objects. Qualify the actual primary, any proxies and
+every failover candidate before returning clients to service.
+
 ## 1. Identify the change
 
 | Change | Required action |

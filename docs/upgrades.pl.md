@@ -10,6 +10,13 @@ trwałości SHA-256. W obrazie 3.5.28 sprawdzono zapis i odczyt przez FUSE na dw
 Nie oznacza to zgodności mieszanych wersji. Przed aktualizacją usuń jawne
 ustawienie jednego wątku FUSE, niedozwolone od wersji 3.5.21.
 
+Kompilacje ze źródeł od FOD 3.5.103 wymagają schematu 45. Nowa
+inicjalizacja tworzy komplet struktury sesji i blokad. Istniejący schemat
+44 zaktualizuj w trybie offline zgodnym narzędziem administracyjnym według
+sekcji 3, także wtedy, gdy wcześniejszy montaż do zapisu utworzył już
+obiekty runtime. Przed przywróceniem pracy klientów sprawdź faktyczny
+primary, pośredników i wszystkich kandydatów failover.
+
 ## 1. Określ rodzaj zmiany
 
 | Zmiana | Wymagane działanie |
